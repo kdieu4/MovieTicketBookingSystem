@@ -4,6 +4,7 @@ import com.mtbs.booking_service.domain.dto.response.UserResponse;
 import com.mtbs.booking_service.exception.ServiceUnavailableException;
 import com.mtbs.booking_service.exception.UserNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -17,10 +18,11 @@ public class UserServiceClient {
     private final String internalApiKey;
 
     public UserServiceClient(
+            @LoadBalanced RestClient.Builder loadBalancedBuilder,
             @Value("${user-service.base-url}") String userServiceBaseUrl,
             @Value("${user-service.internal-api-key}") String internalApiKey) {
 
-        this.restClient = RestClient.builder()
+        this.restClient = loadBalancedBuilder
                 .baseUrl(userServiceBaseUrl)
                 .build();
         this.internalApiKey = internalApiKey;

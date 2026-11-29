@@ -6,6 +6,7 @@ import com.mtbs.booking_service.exception.InvalidSeatException;
 import com.mtbs.booking_service.exception.ServiceUnavailableException;
 import com.mtbs.booking_service.exception.ShowtimeNotFoundException;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -20,8 +21,11 @@ public class MovieServiceClient {
 
     private final RestClient restClient;
 
-    public MovieServiceClient(@Value("${movie-service.base-url}") String baseUrl) {
-        this.restClient = RestClient.builder()
+    public MovieServiceClient(
+            @LoadBalanced RestClient.Builder loadBalancedBuilder,
+            @Value("${movie-service.base-url}") String baseUrl) {
+        // baseUrl = http://movie-service (Service ID, tra qua Eureka)
+        this.restClient = loadBalancedBuilder
                 .baseUrl(baseUrl)
                 .build();
     }

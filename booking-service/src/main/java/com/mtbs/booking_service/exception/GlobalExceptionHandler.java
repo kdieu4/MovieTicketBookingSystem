@@ -108,4 +108,26 @@ public class GlobalExceptionHandler {
                         "message", "Dữ liệu JSON không hợp lệ"
                 ));
     }
+    // Eureka không còn instance nào của service được gọi (Provider đã dừng)
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleNoInstances(
+            IllegalStateException ex) {
+
+        String msg = ex.getMessage() == null ? "" : ex.getMessage();
+        if (msg.startsWith("No instances available for ")) {
+            String service = msg.substring("No instances available for ".length());
+            return ResponseEntity
+                    .status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of(
+                            "error", "SERVICE_UNAVAILABLE",
+                            "message", "Dịch vụ " + service + " hiện không khả dụng"
+                    ));
+        }
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of(
+                        "error", "INTERNAL_ERROR",
+                        "message", msg
+                ));
+    }
 }
