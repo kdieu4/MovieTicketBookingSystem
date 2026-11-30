@@ -12,8 +12,6 @@ AGENTS.md
 .idea/
 *.iml
 
-# Service runner logs and PIDs
-/.run/
 
 # Maven build output
 **/target/
