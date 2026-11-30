@@ -102,6 +102,8 @@ export default function HeroSection({
   const [citiesStatus, setCitiesStatus] = useState('loading');
   const [selectedCity, setSelectedCity] = useState('');
   const [cinemas, setCinemas] = useState([]);
+  // Đang hỏi danh sách rạp: thành phố + tên phim đổi thì phải chờ, không được báo "không có rạp"
+  const [cinemasLoading, setCinemasLoading] = useState(false);
   const [selectedCinema, setSelectedCinema] = useState('');
 
   // Nội dung người dùng gõ vào ô phim, được phép nhập tự do
@@ -132,7 +134,14 @@ export default function HeroSection({
 
   const toggleMenu = (name) => setOpenMenu((current) => (current === name ? null : name));
 
+  const hasCinemas = cinemas.length > 0;
   const effectiveCinema = selectedCinema || ALL_CINEMAS;
+  // Nhãn ô Rạp chiếu: không có rạp nào đang chiếu phim này thì không được hiện "Tất cả rạp"
+  const cinemaLabel = cinemasLoading
+    ? 'Đang tải rạp...'
+    : hasCinemas
+      ? effectiveCinema
+      : 'Không có rạp';
   const fieldValues = { city: selectedCity, movie: movieQuery.trim(), cinema: effectiveCinema };
   // Trường nào đã được điền lại thì tự động hết cảnh báo
   const activeMissing = missing.filter((key) => !fieldValues[key]);
@@ -172,9 +181,11 @@ export default function HeroSection({
     if (!movie) {
       setCinemas([]);
       setSelectedCinema(ALL_CINEMAS);
+      setCinemasLoading(false);
       return;
     }
     let cancelled = false;
+    setCinemasLoading(true);
     const timer = setTimeout(async () => {
       try {
         const params = new URLSearchParams({ city: selectedCity, movieTitle: movie });
@@ -190,6 +201,8 @@ export default function HeroSection({
           setCinemas([]);
           setSelectedCinema(ALL_CINEMAS);
         }
+      } finally {
+        if (!cancelled) setCinemasLoading(false);
       }
     }, 300);
     return () => {
@@ -450,7 +463,9 @@ export default function HeroSection({
               onClick={() => toggleMenu('cinema')}
               className={fieldButtonClass('cinema')}
             >
-              <span className="truncate">{effectiveCinema}</span>
+              <span className={`truncate ${hasCinemas || cinemasLoading ? '' : 'text-[var(--color-text-tertiary)]'}`}>
+                {cinemaLabel}
+              </span>
               <ChevronDownIcon
                 className={`h-4 w-4 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-200 ${
                   openMenu === 'cinema' ? 'rotate-180' : ''
@@ -460,7 +475,7 @@ export default function HeroSection({
 
             {openMenu === 'cinema' && (
               <div role="listbox" className={`${MENU_PANEL} max-h-60`}>
-                {cinemas.length > 0 ? (
+                {hasCinemas ? (
                   <>
                     <button
                       type="button"
