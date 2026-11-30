@@ -50,10 +50,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     private static final String BLACKLIST_PREFIX = "jwt:blacklist:";
 
-    private final RestClient.Builder restClientBuilder;
-
-    @Value("${app.user-service.base-url}")
-    private String userServiceBaseUrl;
+    // RestClient đã cấu hình sẵn base-url và LoadBalancer: host là Service ID của
+    // User Service nên không phụ thuộc cổng hay máy đang chạy.
+    private final RestClient userServiceRestClient;
 
     @Value("${app.user-service.internal-api-key}")
     private String internalApiKey;
@@ -231,12 +230,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 "email", user.getEmail(),
                 "phoneNumber", user.getPhoneNumber());
 
-        // 2. Tạo RestClient
-        RestClient client = restClientBuilder.baseUrl(userServiceBaseUrl).build();
-
         try {
-            // 3. Gọi API nội bộ của User Service
-            client.post()
+            // 2. Gọi API nội bộ của User Service
+            userServiceRestClient.post()
                     .uri("/api/users/internal/profiles")
                     .header("X-Internal-Api-Key", internalApiKey)
                     .contentType(MediaType.APPLICATION_JSON)

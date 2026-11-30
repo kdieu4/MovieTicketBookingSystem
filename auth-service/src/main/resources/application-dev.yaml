@@ -48,5 +48,5 @@ jwt:
 app:
   demo-ticket-enabled: true
   user-service:
-    base-url: ${USER_SERVICE_BASE_URL:http://localhost:8081}
+    base-url: ${USER_SERVICE_BASE_URL:http://user-service}
     internal-api-key: ${USER_SERVICE_INTERNAL_API_KEY}
