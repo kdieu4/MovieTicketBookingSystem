@@ -9,6 +9,7 @@ import TermsModal from '@/components/legal/TermsModal';
 import { GlassTabs } from '@/components/liquid-glass';
 import { GlassCheckbox } from '@/components/common/GlassCheckbox';
 import { BrandGlassButton } from '@/components/common/BrandButton';
+import { toast } from '@/components/common/toast';
 import { CheckIcon } from '@/components/common/Icons';
 
 // Đổi cho khớp backend của bạn. Hai endpoint dự kiến: POST /auth/login và POST /auth/register
@@ -149,6 +150,7 @@ export default function AuthPage() {
         password: login.password,
         rememberMe: login.remember,
       });
+      toast.success('Đăng nhập thành công', { description: 'Chào mừng bạn trở lại Seenema.' });
       router.push('/');
     } catch (err) {
       setLoginBanner({ tone: 'error', message: err.message });

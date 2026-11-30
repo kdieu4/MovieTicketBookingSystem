@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { BrandGlassActionButton, BrandGlassButton } from "@/components/common/BrandButton";
+import { toast } from "@/components/common/toast";
 
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -118,10 +119,19 @@ export default function PaymentQrModal({
       return;
     }
 
+    // Còn 2 phút thì nhắc một lần: người dùng có thể không nhìn đồng hồ trong modal.
+    let warned = false;
     function updateTime() {
       const seconds = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
 
       setRemaining(seconds);
+
+      if (!warned && seconds > 0 && seconds <= 120) {
+        warned = true;
+        toast.warning('Sắp hết thời gian giữ ghế', {
+          description: 'Còn khoảng 2 phút để hoàn tất thanh toán.',
+        });
+      }
     }
 
     updateTime();

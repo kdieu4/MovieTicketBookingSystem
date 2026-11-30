@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import { ThemeProvider } from "@/context/ThemeContext";
 import ClickSpark from "@/components/common/ClickSpark";
+import { Toaster } from "@/components/common/toast";
 import "glisse/styles.css";
 import "./globals.css";
 
@@ -51,6 +52,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col overflow-x-clip">
         <ThemeProvider>
           {children}
+          {/* Thông báo nổi (toast) của toàn site: gọi toast.success(...) ở bất kỳ đâu. */}
+          <Toaster position="bottom-right" />
           {/* Hiệu ứng tia sáng tại điểm click, phủ toàn site. */}
           <ClickSpark />
         </ThemeProvider>

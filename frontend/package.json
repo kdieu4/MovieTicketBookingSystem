@@ -17,6 +17,7 @@
     "cn": "^0.5.2",
     "glisse": "^0.6.0",
     "lucide-react": "^1.82.0",
+    "motion": "^14.14.0",
     "next": "^15.5.29",
     "nodemailer": "^10.6.1",
     "qrcode.react": "^4.2.0",

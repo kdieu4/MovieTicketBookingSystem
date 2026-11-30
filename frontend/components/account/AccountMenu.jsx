@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
+import { toast } from '@/components/common/toast';
 import {
   GlassTabs,
   GlassMenu,
@@ -15,19 +16,21 @@ import {
 
 export default function AccountMenu() {
   const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState('');
   const { theme, setTheme } = useTheme();
   const router = useRouter();
 
   // Đăng xuất: xoá cookie phía server (route BFF), rồi dọn dữ liệu phiên ở client
   async function handleLogout() {
     setLoggingOut(true);
-    setLogoutError('');
 
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
+      toast.success('Đã đăng xuất');
     } catch {
-      setLogoutError('Không kết nối được máy chủ, nhưng đã xoá phiên trên máy.');
+      // Phiên trên máy vẫn bị xoá, nên báo bằng cảnh báo thay vì lỗi chặn.
+      toast.warning('Không kết nối được máy chủ', {
+        description: 'Phiên trên máy vẫn đã được xoá.',
+      });
     } finally {
       setLoggingOut(false);
       // Báo cho Header/RequireAuth biết phiên đã mất, không phải chờ đổi trang.
@@ -81,9 +84,6 @@ export default function AccountMenu() {
 
         <GlassMenuSeparator />
 
-        {logoutError && (
-          <p className="px-3.5 pb-1 text-[11px] text-[var(--color-system-warning)]">{logoutError}</p>
-        )}
 
         <GlassMenuItem
           disabled={loggingOut}
