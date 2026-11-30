@@ -8,6 +8,10 @@ import { IconClose } from '@/components/common/Icons';
 import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
 import { getCachedSeats, getSessionId, invalidateSeats, loadSeats } from '@/services/seatApi';
+import PaymentQrModal from './PaymentQrModal';
+import { createBooking } from '@/services/bookingApi';
+import { createVNPayPayment, waitForPayment } from '@/services/paymentApi';
+import { savePaymentSnapshot } from '@/utils/paymentSnapshot';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
@@ -203,7 +207,7 @@ async function seatAction(action, showtimeId, body) {
 /**
  * filters: { city, cinema, date, movieTitle } | null
  * searchId: tăng dần mỗi lần bấm tìm để tìm lại cùng bộ lọc vẫn mở bảng và tải lại dữ liệu
- * onContinue: gọi khi bấm Tiếp tục, nhận { showtime, seats, total, holdUntil }. Phần thanh toán sẽ nối vào đây sau.
+ * onContinue: không bắt buộc; thanh toán đã chạy ngay trong bảng ở bước 3.
  */
 export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onContinue }) {
   const [open, setOpen] = useState(false);
@@ -220,6 +224,15 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [holdUntil, setHoldUntil] = useState(null);
   const [notice, setNotice] = useState(null); // { type: 'error', text }
+
+  // Bước 3: xác nhận và thanh toán ngay trong bảng, cùng bộ giao diện với bước 5 của
+  // BookingFlow (PaymentQrModal chế độ inline) để hai luồng đặt vé trông giống nhau.
+  const [confirming, setConfirming] = useState(false);
+  const [booking, setBooking] = useState(null);
+  const [payment, setPayment] = useState(null);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
+  const bookingRequestIdRef = useRef(null);
 
   // Chuyển bước: 'forward' | 'back' | null (đang đứng yên)
   const [leaving, setLeaving] = useState(null);
@@ -298,6 +311,8 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
   // Giữ lại danh sách ghế và giờ giữ ghế cuối cùng để vùng thu gọn vẫn có nội dung trong lúc chạy hiệu ứng
   const lastSeatsRef = useRef([]);
   const lastHoldRef = useRef(null);
+  // Đã tạo booking: ghế là của giao dịch, đóng bảng cũng không trả lại
+  const handedOffRef = useRef(false);
 
   useEffect(() => {
     holdRef.current = {
@@ -346,6 +361,12 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
     setSelectedDate(null);
     setNow(Date.now());
     setStatus('loading');
+    // Về lại đầu luồng: bỏ bước thanh toán và giao dịch của lần đặt trước
+    setConfirming(false);
+    setBooking(null);
+    setPayment(null);
+    setPaymentError('');
+    handedOffRef.current = false;
 
     async function load() {
       try {
@@ -476,7 +497,8 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
   }, [open]);
 
   function closeModal() {
-    releaseHeldSeats();
+    // Đã tạo booking thì ghế thuộc giao dịch, không trả lại khi đóng bảng
+    if (!handedOffRef.current) releaseHeldSeats();
     setOpen(false);
   }
 
@@ -508,6 +530,11 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
       setNotice(null);
       setHoldUntil(null);
       setSelectedShowtime(showtime);
+      setConfirming(false);
+      setBooking(null);
+      setPayment(null);
+      setPaymentError('');
+      handedOffRef.current = false;
     });
   }
 
@@ -521,11 +548,31 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
       setHoldUntil(null);
       setSelectedSeats([]);
       setSelectedShowtime(null);
+      setConfirming(false);
+      setBooking(null);
+      setPayment(null);
+      setPaymentError('');
+      handedOffRef.current = false;
+    });
+  }
+
+  // Về bước chọn ghế từ bước thanh toán (chưa tạo giao dịch thì vẫn đổi ghế được)
+  function handleBackToSeats() {
+    if (booking) return;
+    runTransition('back', () => {
+      setNotice(null);
+      setPaymentError('');
+      setConfirming(false);
     });
   }
 
   // Bấm vào bước đã qua trên thanh các bước để quay lại
   function handleGoToStep(n) {
+    if (booking) return;
+    if (n === 2 && confirming) {
+      handleBackToSeats();
+      return;
+    }
     if (n === 1 && selectedShowtime) handleBackToShowtimes();
   }
 
@@ -570,10 +617,65 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
     }
   }
 
+  // Bấm Tiếp tục ở bước chọn ghế: sang bước 3 thanh toán ngay trong bảng này
   function handleContinue() {
-    if (!selectedShowtime || selectedSeats.length === 0) return;
-    if (typeof onContinue === 'function') {
-      onContinue({ showtime: selectedShowtime, seats: selectedSeats, total, holdUntil });
+    if (!selectedShowtime || selectedSeats.length === 0 || paymentLoading) return;
+    setNotice(null);
+    runTransition('forward', () => setConfirming(true));
+  }
+
+  // Bấm tạo mã QR ở bước 3: tạo booking rồi tạo giao dịch VNPay
+  async function handlePay() {
+    if (!selectedShowtime || selectedSeats.length === 0 || paymentLoading) return;
+
+    bookingRequestIdRef.current ||=
+      window.crypto?.randomUUID?.() ?? `req-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    setPaymentError('');
+    setPaymentLoading(true);
+
+    try {
+      const created = await createBooking({
+        showtimeId: Number(selectedShowtime.id),
+        seatIds: selectedSeats.map((seat) => seat.id),
+        sessionId: getSessionId(),
+        requestId: bookingRequestIdRef.current,
+      });
+
+      if (!created?.bookingId) {
+        throw new Error('Booking Service không trả về bookingId.');
+      }
+
+      setBooking(created);
+      if (created.holdUntil) setHoldUntil(created.holdUntil);
+      // Giữ ghế cho giao dịch: đóng bảng hay đổi bước cũng không trả lại nữa
+      handedOffRef.current = true;
+
+      // Payment do consumer RabbitMQ tạo sau khi booking xong nên phải chờ
+      await waitForPayment(created.bookingId);
+      setPayment(await createVNPayPayment(created.bookingId));
+
+      // Lưu trạng thái để VNPay redirect về còn khôi phục đúng màn hình này
+      savePaymentSnapshot({
+        pathname: window.location.pathname,
+        search: window.location.search,
+        bookingId: created.bookingId,
+        variant: 'modal',
+        movieTitle: selectedShowtime.movieTitle ?? filters?.movieTitle ?? null,
+        movieId: selectedShowtime.movieId ?? null,
+        city: filters?.city ?? null,
+        cinema: selectedShowtime.cinemaName ?? null,
+        showtime: selectedShowtime,
+        seats: selectedSeats,
+        booking: created,
+        holdUntil: created.holdUntil || holdUntil,
+      });
+    } catch (err) {
+      setPaymentError(err.message || 'Không thể tạo giao dịch thanh toán.');
+      // Ném lại để nút biết thao tác thất bại mà trở về trạng thái chờ
+      throw err;
+    } finally {
+      setPaymentLoading(false);
     }
   }
 
@@ -609,7 +711,7 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
 
   if (!filters || typeof document === 'undefined') return null;
 
-  const step = selectedShowtime ? 2 : 1;
+  const step = !selectedShowtime ? 1 : confirming ? 3 : 2;
   const hasSeats = selectedSeats.length > 0;
   if (hasSeats) lastSeatsRef.current = selectedSeats;
   if (holdUntil) lastHoldRef.current = holdUntil;
@@ -662,7 +764,7 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
           className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--color-border-separator)] px-5 py-3 sm:px-8"
         >
           <ol className="flex flex-wrap items-center gap-2 text-[12px] font-semibold">
-            {['Suất chiếu', 'Chọn ghế', 'Xác nhận'].map((label, i) => {
+            {['Suất chiếu', 'Chọn ghế', 'Thanh toán'].map((label, i) => {
               const n = i + 1;
               const isActive = n === step;
               const isDone = n < step;
@@ -715,7 +817,7 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
           aria-live="polite"
         >
           <div ref={innerRef} className="px-5 py-6 sm:px-8 sm:py-8">
-            <div key={selectedShowtime ? `seats-${selectedShowtime.id}` : 'showtimes'} className={stepClass}>
+            <div key={confirming ? 'payment' : selectedShowtime ? `seats-${selectedShowtime.id}` : 'showtimes'} className={stepClass}>
               {notice && (
                 <p
                   role="alert"
@@ -839,6 +941,47 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
                       </div>
                     )}
                     </Reveal>
+                  </div>
+                </div>
+              )}
+
+              {/* BƯỚC 3: thanh toán — cùng bộ giao diện với bước 5 của luồng đặt vé thường
+                  (PaymentQrModal chế độ inline), chỉ khác thanh bước phía trên có 3 bước. */}
+              {step === 3 && selectedShowtime && (
+                <div>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="text-[24px] font-semibold">Thanh toán</h2>
+                      <p className="mt-1 text-[13px] text-[var(--color-text-secondary)]">
+                        {selectedShowtime.movieTitle} · {selectedShowtime.cinemaName}
+                      </p>
+                    </div>
+                    {!booking && (
+                      <button
+                        type="button"
+                        onClick={handleBackToSeats}
+                        className="rounded-[var(--radius-sm)] px-3 py-2 text-[13px] font-semibold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-fill-tertiary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-primary)]"
+                      >
+                        Đổi ghế
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-6">
+                    <PaymentQrModal
+                      inline
+                      open
+                      bookingId={booking?.bookingId}
+                      showtime={selectedShowtime}
+                      cinema={selectedShowtime.cinemaName}
+                      seats={selectedSeats}
+                      total={booking?.amount ?? total}
+                      holdUntil={holdUntil}
+                      payment={payment}
+                      loading={paymentLoading}
+                      error={paymentError}
+                      onCreateQr={handlePay}
+                    />
                   </div>
                 </div>
               )}

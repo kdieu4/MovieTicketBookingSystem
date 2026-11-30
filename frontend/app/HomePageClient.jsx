@@ -56,11 +56,6 @@ export default function HomePageClient({
     [openBooking]
   );
 
-  // Khi người dùng bấm Tiếp tục ở bước ghế, phần thanh toán sẽ nối vào đây
-  const handleContinue = useCallback((payload) => {
-    console.log('Chuyển sang thanh toán:', payload);
-  }, []);
-
   return (
     <div className="min-h-screen bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] selection:bg-[var(--color-brand-fill)] selection:text-[var(--color-brand-on-primary)] transition-colors duration-200 overflow-visible">
       <Header />
@@ -76,15 +71,11 @@ export default function HomePageClient({
         )}
 
         {/* 1. KHỐI PHIM NỔI BẬT */}
-        <FeaturedSection movies={nowShowing} onContinue={handleContinue} />
+        <FeaturedSection movies={nowShowing} />
 
         {/* 2. THANH TÌM SUẤT CHIẾU NHANH: nổi lên trên mép dưới của hero */}
         <div className="relative z-20 -mt-10 sm:-mt-14">
-          <SearchBooking
-            movies={nowShowing}
-            movieTitles={movieTitles}
-            onContinue={handleContinue}
-          />
+          <SearchBooking movies={nowShowing} movieTitles={movieTitles} />
         </div>
 
         {/* 3. KHỐI PHIM: tab Đang chiếu / Sắp chiếu */}
@@ -92,7 +83,7 @@ export default function HomePageClient({
       </main>
 
       {/* BookingFlow dùng chung cho MoviesSection và FeaturedSection */}
-      <BookingFlow filters={filters} searchId={searchId} onContinue={handleContinue} />
+      <BookingFlow filters={filters} searchId={searchId} />
 
       <Footer />
     </div>
