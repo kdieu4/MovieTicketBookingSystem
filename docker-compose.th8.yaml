@@ -100,7 +100,7 @@ services:
     environment:
       <<: *app-env
       REDIS_HOST: redis
-      USER_SERVICE_BASE_URL: http://user-service:8081
+      USER_SERVICE_BASE_URL: http://user-service
     depends_on:
       <<: *app-depends
       redis:
@@ -213,7 +213,7 @@ services:
     environment:
       <<: *app-env
       RABBITMQ_HOST: rabbitmq
-      BOOKING_SERVICE_BASE_URL: http://booking-service:8082
+      BOOKING_SERVICE_BASE_URL: http://booking-service
     depends_on:
       <<: *app-depends
       rabbitmq:
