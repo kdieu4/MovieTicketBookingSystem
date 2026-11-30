@@ -10,9 +10,9 @@ import { toast } from '@/components/common/toast';
 import { usePagedGrid } from '@/utils/usePagedGrid';
 
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
-// Vé xếp một cột: 3 vé đầu, mỗi lần bấm mở thêm 2 vé; mỗi lần chỉ tải 10 vé.
-const FIRST_ROWS = 3;
-const STEP_ROWS = 2;
+// Vé xếp một cột: 5 vé đầu, mỗi lần bấm mở thêm 3 vé; mỗi lần chỉ tải 10 vé.
+const FIRST_ROWS = 5;
+const STEP_ROWS = 3;
 const TICKET_PAGE_SIZE = 10;
 
 const currency = new Intl.NumberFormat('vi-VN', {
@@ -155,6 +155,8 @@ export default function MyTicketsPage() {
     pageSize: TICKET_PAGE_SIZE,
     initialRows: FIRST_ROWS,
     stepRows: STEP_ROWS,
+    // Vé xếp một cột vẫn phân trang: 5 vé đầu, mỗi lần bấm thêm 3 vé.
+    paginateSingleColumn: true,
   });
 
   const tickets = grid.items;

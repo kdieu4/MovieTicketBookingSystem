@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
  * `gridRef` là callback ref để hook biết khi lưới được gắn lại (ví dụ đổi tab),
  * nhờ đó số cột luôn đọc từ đúng phần tử đang hiển thị.
  */
-export function useRowPagination(total, { initialRows = 3, stepRows = 2 } = {}) {
+export function useRowPagination(total, { initialRows = 3, stepRows = 2, paginateSingleColumn = false } = {}) {
   const [gridEl, setGridEl] = useState(null);
   const [columns, setColumns] = useState(1);
   const [rows, setRows] = useState(null);
@@ -45,10 +45,12 @@ export function useRowPagination(total, { initialRows = 3, stepRows = 2 } = {}) 
   //
   // Đo được số cột rồi mới áp số hàng mặc định, và chỉ khi lưới nhiều cột: một cột
   // thì cuộn dọc là tự nhiên, cắt còn 3 thẻ chỉ làm trang ngắn đi.
+  // Danh sách một cột vẫn muốn phân trang (Vé của tôi) thì bật `paginateSingleColumn`.
   useEffect(() => {
-    if (expanded || rows !== null || columns < 2) return;
+    if (expanded || rows !== null) return;
+    if (columns < 2 && !paginateSingleColumn) return;
     setRows(initialRows);
-  }, [expanded, rows, columns, initialRows]);
+  }, [expanded, rows, columns, initialRows, paginateSingleColumn]);
 
   const visibleCount = rows === null ? total : Math.min(total, rows * columns);
   // Số ô cần có để lấp đủ số hàng đang mở (không bị chặn bởi số đã tải); dùng để

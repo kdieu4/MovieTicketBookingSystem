@@ -19,6 +19,7 @@ export function usePagedGrid({
   initial = null,
   initialRows = 3,
   stepRows = 2,
+  paginateSingleColumn = false,
 }) {
   const [items, setItems] = useState(initial?.items ?? []);
   const [page, setPage] = useState(initial?.page ?? 0);
@@ -35,7 +36,7 @@ export function usePagedGrid({
   // Chỉ nhận kết quả của lần gọi mới nhất, tránh dữ liệu cũ ghi đè.
   const requestRef = useRef(0);
 
-  const pager = useRowPagination(items.length, { initialRows, stepRows });
+  const pager = useRowPagination(items.length, { initialRows, stepRows, paginateSingleColumn });
   const { reset: resetRows, visibleCount, desiredCount, gridRef, showMore: revealMore } = pager;
 
   const loadPage = useCallback(
