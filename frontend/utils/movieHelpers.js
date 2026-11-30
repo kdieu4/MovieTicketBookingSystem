@@ -12,28 +12,6 @@ export const STATUS_LABEL = {
   ENDED: 'Ngừng chiếu',
 };
 
-export const SEAT_TYPE_SURCHARGE = {
-  NORMAL: 0,
-  VIP: 20000,
-  SWEETBOX: 40000,
-  DOUBLE: 40000,
-  COUPLE: 40000,
-  ACCESSIBLE: 0,
-};
-
-export const SEAT_TYPE_LABEL = {
-  NORMAL: 'Ghế thường',
-  VIP: 'Ghế VIP',
-  SWEETBOX: 'Ghế đôi',
-  DOUBLE: 'Ghế đôi',
-  COUPLE: 'Ghế đôi',
-  ACCESSIBLE: 'Ghế tiếp cận',
-};
-
-export function formatCurrency(amount) {
-  return new Intl.NumberFormat('vi-VN').format(amount || 0) + 'đ';
-}
-
 export function formatRating(rating) {
   const value = Number(rating);
   return rating == null || Number.isNaN(value) ? null : value.toFixed(1);
@@ -62,37 +40,6 @@ export function getYouTubeEmbedUrl(url) {
   return match && match[2].length === 11
     ? `https://www.youtube-nocookie.com/embed/${match[2]}?autoplay=1`
     : url;
-}
-
-export function groupByDate(showtimes) {
-  const map = new Map();
-  showtimes.forEach((s) => {
-    const date = s.startTime?.slice(0, 10);
-    if (!date) return;
-    if (!map.has(date)) map.set(date, []);
-    map.get(date).push(s);
-  });
-  return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
-}
-
-export function groupByCinema(showtimes) {
-  const map = new Map();
-  showtimes.forEach((s) => {
-    const name = s.cinemaName || 'Rạp chiếu';
-    const city = s.cinemaCity ? ` (${s.cinemaCity})` : '';
-    const fullName = `${name}${city}`;
-    const address = s.cinemaAddress || null;
-
-    if (!map.has(fullName)) {
-      map.set(fullName, { name: fullName, address, items: [] });
-    }
-    map.get(fullName).items.push(s);
-  });
-
-  return Array.from(map.values()).map((group) => {
-    group.items.sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
-    return group;
-  });
 }
 
 export function groupSeatsByRow(seats) {

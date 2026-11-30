@@ -11,7 +11,7 @@ import { BrandGlassButton } from '@/components/common/BrandButton';
 import { getCachedSeats, getSessionId, invalidateSeats, loadSeats } from '@/services/seatApi';
 import { createBooking } from '@/services/bookingApi';
 import { createVNPayPayment, waitForPayment } from '@/services/paymentApi';
-import { clearPaymentSnapshot, savePaymentSnapshot } from '@/utils/paymentSnapshot';
+import { savePaymentSnapshot } from '@/utils/paymentSnapshot';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';

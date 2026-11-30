@@ -1,20 +1,5 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api';
 
-const cache = new Map();
-const CACHE_TIME_MS = 5 * 60 * 1000;
-
-async function fetchWithCache(cacheKey, url) {
-  const cached = cache.get(cacheKey);
-  if (cached && Date.now() - cached.timestamp < CACHE_TIME_MS) {
-    return cached.data;
-  }
-
-  const res = await fetch(url);
-  const data = await handleResponse(res);
-  cache.set(cacheKey, { data, timestamp: Date.now() });
-  return data;
-}
-
 async function handleResponse(res) {
   if (!res.ok) {
     const message = await res.text().catch(() => res.statusText);
@@ -39,31 +24,6 @@ export function mapMovie(movie) {
     actors: movie.actors ?? null,
     tmdbRating: movie.tmdbRating ?? null,
     tmdbVoteCount: movie.tmdbVoteCount ?? null,
-  };
-}
-
-export function mapGenre(genre) {
-  return {
-    id: genre.genreId ?? genre.id ?? genre.name,
-    name: genre.name,
-  };
-}
-
-function mapShowtime(showtime) {
-  return {
-    id: showtime.showtimeId ?? showtime.id,
-    movieId: showtime.movieId,
-    roomId: showtime.roomId,
-    roomName: showtime.roomName ?? showtime.room?.name ?? null,
-    roomType: showtime.roomType ?? showtime.room?.roomType ?? null,
-    cinemaId: showtime.cinemaId ?? showtime.room?.cinema?.cinemaId ?? null,
-    cinemaName: showtime.cinemaName ?? showtime.room?.cinema?.name ?? 'Rạp chiếu',
-    cinemaAddress: showtime.cinemaAddress ?? showtime.room?.cinema?.address ?? null,
-    cinemaCity: showtime.cinemaCity ?? showtime.room?.cinema?.city ?? null,
-    startTime: showtime.startTime,
-    endTime: showtime.endTime ?? null,
-    basePrice: showtime.basePrice ?? null,
-    status: showtime.status ?? null,
   };
 }
 
@@ -126,13 +86,6 @@ export function fetchComingSoonMoviesPage(options) {
   return fetchMoviePage('UPCOMING', options);
 }
 
-/** Tên phim đang chiếu, dùng cho ô gợi ý tìm kiếm. */
-export async function fetchMovieTitles() {
-  const res = await fetch(`${API_BASE_URL}/getMovieTitles?status=SHOWING`);
-  const data = await handleResponse(res);
-  return Array.isArray(data) ? data : [];
-}
-
 /** Một trang rạp; truyền city để lọc theo thành phố. */
 export async function fetchCinemasPage({ city, page = 0, size = CINEMA_PAGE_SIZE } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
@@ -143,37 +96,4 @@ export async function fetchCinemasPage({ city, page = 0, size = CINEMA_PAGE_SIZE
   const res = await fetch(`${API_BASE_URL}${path}`, { cache: 'no-store' });
   const payload = await handleResponse(res);
   return mapPage(payload, mapCinema);
-}
-
-/** Danh sách thành phố có rạp, dùng cho bộ lọc. */
-export async function fetchCities() {
-  const res = await fetch(`${API_BASE_URL}/getCities`);
-  const data = await handleResponse(res);
-  return Array.isArray(data) ? data : [];
-}
-
-export async function fetchMovieById(id) {
-  const url = `${API_BASE_URL}/getMovieById?id=${id}`;
-  const data = await fetchWithCache(`movie-${id}`, url);
-  return mapMovie(data);
-}
-
-export async function fetchShowtimesByMovie(id) {
-  const url = `${API_BASE_URL}/getShowtimes?movieId=${id}`;
-  const res = await fetch(url, { cache: 'no-store' });
-  const data = await handleResponse(res);
-  return data.map(mapShowtime);
-}
-
-export async function fetchSeatsByRoom(roomId) {
-  if (!roomId) return [];
-  const url = `${API_BASE_URL}/getSeatsByRoomId?roomId=${roomId}`;
-  const res = await fetch(url, { cache: 'no-store' });
-  const data = await handleResponse(res);
-  return data.map((seat) => ({
-    id: seat.seatId ?? seat.id,
-    row: seat.seatRow,
-    number: seat.seatNumber,
-    type: seat.seatType ?? 'NORMAL',
-  }));
 }

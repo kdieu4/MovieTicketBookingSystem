@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
@@ -10,7 +10,6 @@ import Badge from '@/components/common/Badge';
 import BookingFlow from '@/components/booking/BookingFlow';
 import TmdbReviews from '@/components/movie/TmdbReviews';
 import { IconArrowLeft, IconClock, IconCalendar, IconPlay, IconStar } from '@/components/common/Icons';
-import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
 import { Reveal } from '@/components/common/Ascii';
 import { AGE_LABEL, STATUS_LABEL, formatDuration, formatRating, formatVoteCount } from '@/utils/movieHelpers';
@@ -21,7 +20,6 @@ import '@/styles/booking-motion.css';
 const TrailerModal = dynamic(() => import('@/components/movie/TrailerModal'), { ssr: false });
 
 // Khóa lưu dữ liệu đặt vé để trang thanh toán đọc lại
-const CHECKOUT_KEY = 'mtbs-checkout';
 
 export default function MovieDetailClient({ movie, reviews = [] }) {
   const router = useRouter();
@@ -34,30 +32,6 @@ export default function MovieDetailClient({ movie, reviews = [] }) {
   // Phải khai báo trước các return sớm bên dưới.
   const movieTitle = movie?.title;
   const bookingFilters = useMemo(() => (movieTitle ? { movieTitle } : null), [movieTitle]);
-
-  // Bấm Tiếp tục ở bước chọn ghế: lưu lựa chọn rồi sang trang thanh toán
-  const handleContinue = useCallback(
-    (payload) => {
-      try {
-        window.sessionStorage.setItem(
-          CHECKOUT_KEY,
-          JSON.stringify({
-            movieTitle,
-            showtime: payload.showtime,
-            seats: payload.seats,
-            total: payload.total,
-            holdUntil: payload.holdUntil,
-            city: payload.city,
-            cinema: payload.cinema,
-          })
-        );
-      } catch {
-        // Trình duyệt chặn sessionStorage thì vẫn cho chuyển trang
-      }
-      router.push(`/dat-ve/${payload.showtime.id}`);
-    },
-    [router, movieTitle]
-  );
 
   if (!movie) {
     return (
@@ -223,7 +197,6 @@ export default function MovieDetailClient({ movie, reviews = [] }) {
             variant="inline"
             filters={bookingFilters}
             searchId={1}
-            onContinue={handleContinue}
           />
         </section>
       </div>

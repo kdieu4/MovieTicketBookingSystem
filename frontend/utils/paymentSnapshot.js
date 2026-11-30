@@ -18,26 +18,6 @@ export function savePaymentSnapshot(data) {
   }
 }
 
-export function readPaymentSnapshot() {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-
-    const data = JSON.parse(raw);
-
-    if (!data?.savedAt || Date.now() - data.savedAt > MAX_AGE_MS) {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-      return null;
-    }
-
-    return data;
-  } catch {
-    return null;
-  }
-}
-
 export function clearPaymentSnapshot() {
   if (typeof window === "undefined") return;
 

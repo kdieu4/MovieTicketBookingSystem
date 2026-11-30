@@ -8,18 +8,9 @@
   from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-@keyframes bm-month-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 @keyframes bm-rise {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes bm-pop {
-  0%   { transform: scale(0.92); }
-  55%  { transform: scale(1.08); }
-  100% { transform: scale(1); }
 }
 @keyframes bm-spin {
   to { transform: rotate(360deg); }
@@ -28,13 +19,11 @@
 /* Dropdown và lịch */
 .bm-menu  { transform-origin: top center; animation: bm-menu-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .bm-item  { animation: bm-item-in 220ms ease-out both; }
-.bm-month { animation: bm-month-in 220ms ease-out both; }
 
 /* Danh sách suất chiếu xuất hiện lần lượt */
 .bm-rise { animation: bm-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 /* Giờ chiếu được chọn */
-.bm-chip-pop { animation: bm-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 
 /* Nút tìm kiếm đang tải */
 .bm-spinner {
@@ -94,7 +83,7 @@
 @media (prefers-reduced-motion: reduce) {
   .bm-shake { animation: none !important; }
   .bm-modal, .bm-modal-panel { transition: none !important; }
-  .bm-menu, .bm-item, .bm-month, .bm-rise, .bm-chip-pop { animation: none !important; }
+  .bm-menu, .bm-item, .bm-rise { animation: none !important; }
   .bm-reveal { transition: none !important; }
   .bm-spinner { animation-duration: 1800ms; }
 }

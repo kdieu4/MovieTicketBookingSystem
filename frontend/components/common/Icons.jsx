@@ -40,14 +40,6 @@ export function IconClose(props) {
   );
 }
 
-export function IconWheelchair(props) {
-  return (
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" {...props}>
-      <path d="M9.5 3a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM6.5 5.5A1.5 1.5 0 0 1 8 4h2a.5.5 0 0 1 .5.5V8a.5.5 0 0 1-1 0V5H8v4.5a.5.5 0 0 1-.146.354l-2.5 2.5a.5.5 0 0 1-.708-.708L6.793 9.5 6 7.2l-1.5 1.5A3.5 3.5 0 1 0 9 12a.5.5 0 0 1 1 0 4.5 4.5 0 1 1-5.834-4.298l2.038-2.038A1.492 1.492 0 0 1 6.5 5.5Z" />
-    </svg>
-  );
-}
-
 export function SearchIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -61,22 +53,6 @@ export function ChevronDownIcon({ className }) {
   return (
     <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
       <path fillRule="evenodd" d="M5.22 8.22a.75.75 0 011.06 0L10 11.94l3.72-3.72a.75.75 0 111.06 1.06l-4.25 4.25a.75.75 0 01-1.06 0L5.22 9.28a.75.75 0 010-1.06z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-export function ChevronLeftIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M10 12L4 8l6-4" />
-    </svg>
-  );
-}
-
-export function ChevronRightIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M6 4l6 4-6 4" />
     </svg>
   );
 }

@@ -26,7 +26,6 @@ const PAGE_TITLES = [
   { match: /^\/cai-dat/, label: 'Quản lý tài khoản' },
   { match: /^\/thong-tin-ca-nhan/, label: 'Thông tin cá nhân' },
   { match: /^\/phim\//, label: 'Chi tiết phim' },
-  { match: /^\/dat-ve/, label: 'Đặt vé' },
   { match: /^\/payment\//, label: 'Thanh toán' },
   { match: /^\/dang-nhap/, label: 'Đăng nhập' },
   { match: /^\/ho-tro/, label: 'Hỗ trợ' },
