@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import Image from 'next/image';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { BRAND_NAME } from '@/styles/tokens';
 import AccountMenu from '@/components/account/AccountMenu';
 import { getSession } from '@/services/authApi';
-import { Button, Glass } from 'glisse';
-import { GlassTabs } from '@/components/liquid-glass';
+import { Button } from 'glisse';
+import { GlassSearch, GlassTabs } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
-import { Reveal, Skeleton } from '@/components/common/Ascii';
 
 const NAV_LINKS = [
   { label: 'Trang chủ', href: '/' },
@@ -40,24 +38,35 @@ const PAGE_TITLES = [
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api';
 const SEARCH_LIMIT = 6;
 const SEARCH_DEBOUNCE_MS = 250;
-const PANEL_BORDER = 2; // 1px viền trên + 1px viền dưới
+
+// Ô tìm kiếm nằm trong header nên không đổ bóng: bóng của kính sẽ tràn xuống
+// đường viền header. `shadow: 0` là tuỳ chọn chính thức của kit (GlassOptics).
+const HEADER_SEARCH_OPTICS = { shadow: 0 };
+
+// Kết quả tìm phim trả về từ movie-service, đổi sang dạng mà GlassSearch hiểu.
+async function searchMoviesLayer(query, signal) {
+  const keyword = query.trim();
+  if (!keyword) return [];
+  // GlassSearch hỏi lại mỗi lần gõ: chờ một nhịp rồi mới gọi movie-service.
+  await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS));
+  if (signal.aborted) return [];
+  const res = await fetch(
+    `${API_BASE}/searchMovies?keyword=${encodeURIComponent(keyword)}&limit=${SEARCH_LIMIT}`,
+    { signal }
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const movies = await res.json();
+  return (Array.isArray(movies) ? movies : []).map((movie) => ({
+    value: String(movie.movieId),
+    label: movie.title ?? '',
+    description: [movie.director, movie.releaseDate?.slice(0, 4)]
+      .filter(Boolean)
+      .join(' · '),
+    keywords: [movie.director, ...(movie.genres ?? []).map((g) => g.name)].filter(Boolean),
+  }));
+}
 
 const SEARCH_ANIMATIONS = `
-@keyframes hdr-item-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes hdr-fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes hdr-load {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(260%); }
-}
-.hdr-item { animation: hdr-item-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.hdr-fade { animation: hdr-fade-in 240ms ease-out both; }
-.hdr-bar { animation: hdr-load 1s ease-in-out infinite; }
 /* Thanh tab nở ra để chứa nhãn: khung rộng dần từ 0 nên kính của thanh tab
    (GlassLens theo dõi kích thước host) lớn ra cùng, nhãn mới trượt vào bên trong. */
 @keyframes hdr-tab-label-grow {
@@ -73,44 +82,12 @@ const SEARCH_ANIMATIONS = `
 .hdr-tab-label { animation: hdr-tab-label-grow 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hdr-page-label { animation: hdr-page-label-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .hdr-item, .hdr-fade, .hdr-bar, .hdr-tab-label, .hdr-page-label { animation: none !important; }
+  .hdr-tab-label, .hdr-page-label { animation: none !important; }
 }
 `;
 
-function normalize(text) {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-}
-
-function Highlight({ text, query }) {
-  const source = (text ?? '').normalize('NFC');
-  const keyword = query.trim();
-  const index = keyword ? normalize(source).indexOf(normalize(keyword)) : -1;
-  if (index < 0) return <>{source}</>;
-  const end = index + keyword.length;
-  return (
-    <>
-      {source.slice(0, index)}
-      <mark className="bg-transparent text-[var(--color-brand-primary)]">
-        {source.slice(index, end)}
-      </mark>
-      {source.slice(end)}
-    </>
-  );
-}
-
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mobileQuery, setMobileQuery] = useState('');
-  const [searchValue, setSearchValue] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [activeResult, setActiveResult] = useState(-1);
-  const [results, setResults] = useState([]);
-  const [status, setStatus] = useState('idle'); // idle | loading | done | error
   // Vì cookie phiên là httpOnly, header hỏi route BFF; null = chưa biết.
   const [hasSession, setHasSession] = useState(null);
   const pathname = usePathname();
@@ -144,8 +121,6 @@ export default function Header() {
     ? [NAV_LINKS[0], MOVIE_TAB, ...NAV_LINKS.slice(1)]
     : NAV_LINKS;
 
-  const searchBoxRef = useRef(null);
-  const panelInnerRef = useRef(null);
 
   const activeIndex = navLinks.findIndex((link) =>
     link.detailOnly
@@ -159,144 +134,23 @@ export default function Header() {
   const pageLabel = PAGE_TITLES.find((page) => page.match.test(pathname ?? ''))?.label ?? '';
 
 
-  // ---- Tìm kiếm qua API ----
-  const keyword = searchValue.trim();
-  const hasQuery = keyword.length > 0;
-  const showPanel = searchFocused && hasQuery;
+  // Các lớp mà GlassSearch tìm trong đó: hiện chỉ có phim, lấy từ movie-service.
+  const searchLayers = useMemo(
+    () => [
+      {
+        value: 'movies',
+        label: 'Phim',
+        icon: <FilmIcon />,
+        search: searchMoviesLayer,
+      },
+    ],
+    []
+  );
 
-  useEffect(() => {
-    if (!keyword) {
-      setResults([]);
-      setStatus('idle');
-      return;
-    }
-
-    setStatus('loading');
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `${API_BASE}/searchMovies?keyword=${encodeURIComponent(keyword)}&limit=${SEARCH_LIMIT}`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        setResults(await res.json());
-        setStatus('done');
-      } catch (error) {
-        if (error.name !== 'AbortError') {
-          console.error('searchMovies lỗi:', error);
-          setResults([]);
-          setStatus('error');
-        }
-      }
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [keyword]);
-
-  // Giữ panel trong DOM đủ lâu để chạy hiệu ứng đóng
-  const [panelRendered, setPanelRendered] = useState(false);
-  const [panelVisible, setPanelVisible] = useState(false);
-
-  useEffect(() => {
-    if (showPanel) {
-      setPanelRendered(true);
-      const raf = requestAnimationFrame(() => setPanelVisible(true));
-      return () => cancelAnimationFrame(raf);
-    }
-    setPanelVisible(false);
-    const timer = setTimeout(() => setPanelRendered(false), 200);
-    return () => clearTimeout(timer);
-  }, [showPanel]);
-
-  // Đo chiều cao nội dung để panel co giãn mượt khi kết quả thay đổi
-  const [panelHeight, setPanelHeight] = useState(null);
-
-  useLayoutEffect(() => {
-    if (!panelRendered) {
-      setPanelHeight(null);
-      return;
-    }
-    const el = panelInnerRef.current;
-    if (!el) return;
-    const measure = () => setPanelHeight(el.offsetHeight + PANEL_BORDER);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [panelRendered]);
-
-  useEffect(() => {
-    setActiveResult(-1);
-  }, [results]);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
-        setSearchFocused(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  function closeSearch() {
-    setSearchFocused(false);
-    setSearchValue('');
+  function openMovie(item) {
+    router.push(`/phim/${item.value}`);
   }
 
-  function openMovie(movie) {
-    router.push(`/phim/${movie.movieId}`);
-    closeSearch();
-  }
-
-  function handleSearchSubmit(event) {
-    event.preventDefault();
-    // Không còn trang danh sách phim, Enter mở thẳng phim đang chọn (hoặc gợi ý đầu tiên).
-    const movie = activeResult >= 0 ? results[activeResult] : results[0];
-    if (movie) openMovie(movie);
-  }
-
-  async function handleMobileSearch(event) {
-    event.preventDefault();
-    const query = mobileQuery.trim();
-    if (!query) return;
-    try {
-      const res = await fetch(
-        `${API_BASE}/searchMovies?keyword=${encodeURIComponent(query)}&limit=1`
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const [movie] = await res.json();
-      if (movie) {
-        setMenuOpen(false);
-        setMobileQuery('');
-        router.push(`/phim/${movie.movieId}`);
-      }
-    } catch (error) {
-      console.error('searchMovies lỗi:', error);
-    }
-  }
-
-  function handleSearchKeyDown(event) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActiveResult((i) => (results.length ? (i + 1) % results.length : -1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActiveResult((i) => (results.length ? (i <= 0 ? results.length - 1 : i - 1) : -1));
-    } else if (event.key === 'Escape') {
-      setSearchFocused(false);
-      event.currentTarget.blur();
-    }
-  }
-
-  const isLoading = status === 'loading';
-  const showSkeleton = isLoading && results.length === 0;
-  const showEmpty = status === 'done' && results.length === 0;
-  const showError = status === 'error';
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-border-separator)] bg-[var(--color-bg-translucent-header)] backdrop-blur-xl backdrop-saturate-180 transition-colors duration-200">
@@ -356,155 +210,17 @@ export default function Header() {
 
         {/* Search & Actions Right */}
         <div className="flex items-center gap-3">
-          <div ref={searchBoxRef} className="relative hidden sm:block">
-            <form
-              onSubmit={handleSearchSubmit}
-              role="search"
-              className={`flex items-center gap-2 rounded-full border bg-[var(--color-fill-tertiary)] px-3.5 py-1.5 transition-[border-color,background-color,box-shadow] duration-300 ${
-                searchFocused
-                  ? 'border-[var(--color-brand-primary)] bg-[var(--color-bg-tertiary)] shadow-[0_0_0_3px_var(--color-focus-ring)]'
-                  : 'border-[var(--color-border-separator)]'
-              }`}
-            >
-              <SearchIcon />
-              <input
-                type="search"
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                onFocus={() => setSearchFocused(true)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Tìm phim, đạo diễn..."
-                role="combobox"
-                aria-expanded={showPanel}
-                aria-controls="search-results"
-                aria-autocomplete="list"
-                className="w-40 bg-transparent text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none lg:w-64"
-              />
-            </form>
-
-            {/*
-              Menu gợi ý: mép phải thẳng với ô tìm kiếm. Từ màn hình lg trở lên
-              ô tìm kiếm rộng bằng menu nên hai mép trái phải đều thẳng hàng.
-            */}
-            {panelRendered && (
-              // Bề mặt kính cho menu gợi ý, cùng token với menu gốc của glisse.
-              <Glass
-                id="search-results"
-                role="listbox"
-                style={{ height: panelHeight ?? 'auto' }}
-                className={`glass-panel absolute right-0 top-full z-50 mt-2 w-[max(100%,19rem)] max-w-[calc(100vw-2rem)] origin-top overflow-hidden rounded-[20px] transition-[height,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  panelVisible
-                    ? 'translate-y-0 scale-100 opacity-100'
-                    : '-translate-y-2 scale-[0.97] opacity-0'
-                }`}
-              >
-                {/* Thanh tiến trình khi đang tìm */}
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden transition-opacity duration-300 ${
-                    isLoading ? 'opacity-100' : 'opacity-0'
-                  }`}
-                >
-                  <div className="hdr-bar h-full w-2/5 rounded-full bg-[var(--color-brand-fill)]" />
-                </div>
-
-                <div ref={panelInnerRef} className="p-2">
-                  <Reveal loading={showSkeleton} shimmer={false} lazy={false}>
-                  {results.length > 0 && (
-                    <>
-                      <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-tertiary)]">
-                        Phim phù hợp
-                      </p>
-                      <ul
-                        className={`transition-opacity duration-200 ${
-                          isLoading ? 'opacity-60' : 'opacity-100'
-                        }`}
-                      >
-                        {results.map((movie, i) => (
-                          <li
-                            key={movie.movieId}
-                            className="hdr-item"
-                            style={{ animationDelay: `${i * 40}ms` }}
-                          >
-                            <button
-                              type="button"
-                              role="option"
-                              aria-selected={activeResult === i}
-                              onMouseEnter={() => setActiveResult(i)}
-                              onClick={() => openMovie(movie)}
-                              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150 ${
-                                activeResult === i ? 'bg-[var(--color-fill-tertiary)]' : ''
-                              }`}
-                            >
-                              <MoviePoster movie={movie} />
-                              <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-semibold leading-5 text-[var(--color-text-primary)]">
-                                  <Highlight text={movie.title} query={searchValue} />
-                                </span>
-                                <span className="block truncate text-xs leading-5 text-[var(--color-text-secondary)]">
-                                  {movie.director ? (
-                                    <Highlight text={movie.director} query={searchValue} />
-                                  ) : (
-                                    'Chưa có đạo diễn'
-                                  )}
-                                  {movie.releaseDate ? ` · ${movie.releaseDate.slice(0, 4)}` : ''}
-                                </span>
-                                {movie.genres?.length > 0 && (
-                                  <span className="block truncate text-[11px] leading-4 text-[var(--color-text-tertiary)]">
-                                    {movie.genres.map((g) => g.name).join(', ')}
-                                  </span>
-                                )}
-                              </span>
-                              <ArrowIcon
-                                className={`shrink-0 text-[var(--color-text-tertiary)] transition-all duration-200 ${
-                                  activeResult === i ? 'translate-x-0 opacity-100' : '-translate-x-1 opacity-0'
-                                }`}
-                              />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-
-                  {showSkeleton && (
-                    <ul className="hdr-fade" aria-label="Đang tìm kiếm">
-                      {[0, 1, 2].map((n) => (
-                        <li key={n} className="flex items-center gap-3 rounded-xl px-3 py-2">
-                          <Skeleton rows={4} width={40} height={56} className="shrink-0 rounded-md" />
-                          <span className="flex-1">
-                            <Skeleton lines={2} widths={['76%', '48%']} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {showEmpty && (
-                    <div className="hdr-fade px-3 py-6 text-center">
-                      <p className="text-sm font-medium text-[var(--color-text-primary)]">
-                        Không tìm thấy kết quả
-                      </p>
-                      <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">
-                        Thử tên phim hoặc tên đạo diễn khác
-                      </p>
-                    </div>
-                  )}
-
-                  {showError && (
-                    <div className="hdr-fade px-3 py-6 text-center">
-                      <p className="text-sm font-medium text-[var(--color-text-primary)]">
-                        Không kết nối được máy chủ
-                      </p>
-                      <p className="mt-1 text-xs text-[var(--color-text-tertiary)]">
-                        Kiểm tra movie-service và thử lại
-                      </p>
-                    </div>
-                  )}
-                  </Reveal>
-                </div>
-              </Glass>
-            )}
+          <div className="hidden sm:block">
+            <GlassSearch
+              label="Tìm phim"
+              placeholder="Tìm phim, đạo diễn..."
+              layers={searchLayers}
+              onAction={(item) => openMovie(item)}
+              empty="Không tìm thấy phim"
+              limit={SEARCH_LIMIT}
+              optics={HEADER_SEARCH_OPTICS}
+              className="w-52 lg:w-72"
+            />
           </div>
 
           {hasSession === false && pathname !== '/dang-nhap' && (
@@ -537,28 +253,21 @@ export default function Header() {
 
       {menuOpen && (
         <div className="animate-fade-in border-t border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] px-4 pb-4 pt-3 md:hidden">
-          <form
-            onSubmit={handleMobileSearch}
-            role="search"
-            className="mb-3 flex h-10 items-center gap-2 rounded-full border border-[var(--color-border-separator)] bg-[var(--color-fill-tertiary)] pl-3.5 pr-1"
-          >
-            <SearchIcon />
-            <input
-              type="search"
-              value={mobileQuery}
-              onChange={(e) => setMobileQuery(e.target.value)}
+          <div className="mb-3">
+            <GlassSearch
+              label="Tìm phim"
               placeholder="Tìm phim, đạo diễn..."
-              aria-label="Tìm phim"
-              className="min-w-0 flex-1 bg-transparent text-xs text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] focus:outline-none"
+              layers={searchLayers}
+              onAction={(item) => {
+                setMenuOpen(false);
+                openMovie(item);
+              }}
+              empty="Không tìm thấy phim"
+              limit={SEARCH_LIMIT}
+              optics={HEADER_SEARCH_OPTICS}
+              className="w-full"
             />
-            <Button
-              type="submit"
-              variant="filled"
-              style={{ height: 32, borderRadius: 16, padding: '0 14px', fontSize: 12 }}
-            >
-              Tìm
-            </Button>
-          </form>
+          </div>
 
           <nav className="flex flex-col gap-1">
             {navLinks.map((link) => (
@@ -597,45 +306,12 @@ export default function Header() {
   );
 }
 
-function MoviePoster({ movie }) {
-  const [failed, setFailed] = useState(false);
-
-  if (movie.posterUrl && !failed) {
-    return (
-      <Image
-        src={movie.posterUrl}
-        alt=""
-        width={40}
-        height={56}
-        sizes="40px"
-        onError={() => setFailed(true)}
-        className="h-14 w-10 shrink-0 rounded-md bg-[var(--color-fill-secondary)] object-cover"
-      />
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-[var(--color-fill-secondary)] text-sm font-semibold text-[var(--color-brand-primary)]"
-    >
-      {movie.title?.charAt(0)}
-    </span>
-  );
-}
-
-function SearchIcon() {
+// Icon của lớp "Phim" trong GlassSearch: cuộn phim, vẽ cùng nét với các icon khác của header.
+function FilmIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" className="text-[var(--color-text-tertiary)]" />
-      <path d="M11 11L14.5 14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="text-[var(--color-text-tertiary)]" />
-    </svg>
-  );
-}
-
-function ArrowIcon({ className = '' }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="1.5" y="3" width="13" height="10" rx="2" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M4.5 3v10M11.5 3v10M1.5 6h13M1.5 10h13" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   );
 }

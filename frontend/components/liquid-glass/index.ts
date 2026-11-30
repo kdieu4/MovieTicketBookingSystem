@@ -7,6 +7,7 @@
 //   GlassTabs          travel  — the selection travels as a magnifying lens
 //   GlassCard          hold    — a card of glass: holds your content, its rim bends what slides behind
 //   GlassMenu          grow    — the button's glass grows into the menu
+//   GlassSearch        find    — one field that looks in several layers at once
 //
 // Repo chỉ giữ những phần đang dùng: GlassBadge, GlassSlideToConfirm, GlassButtonGroup và
 // GlassDropdownMenu đã bỏ khỏi thư mục này (không file nào import). Cần lại thì copy từ
@@ -30,6 +31,8 @@ export {
 // components/common/GlassCheckbox.jsx để giữ API onChange(boolean) và ẩn nhãn.
 // Building blocks: GlassLens puts the travelling lens on your own tabs (Radix Tabs, a radiogroup).
 export { GlassLens, type GlassLensProps } from './glass-lens'
+// GlassSearch finds one thing among several kinds of things: each layer answers with items or an async search, and its layers bud off the field as droplets.
+export { GlassSearch, type GlassSearchProps, type GlassSearchLayer, type GlassSearchItem } from './glass-search'
 // GlassPopup makes a popup (a select's list, a menu, a popover) one body with the control that opens it: on a neck (`stretch`), over the control (`morph`) or grown out of it (`grow`).
 export { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, useGlassPopup, type GlassPopup, type GlassPopupFrom, type GlassPopupOpening } from './glass-popup'
 export { GlassLayer, GlassStyles, GLASS_CSS, type GlassLayerProps, type GlassMaterial, type GlassDroplet, type GlassOptics } from './glass-layer'
