@@ -1,0 +1,35 @@
+# OPT-IN — chỉ dùng khi cần gọi thẳng từng service từ máy host (Postman, curl,
+# /actuator/health riêng từng service). Không cần cho luồng đặt vé bình thường.
+#
+# File này KHÔNG tự nạp: compose chỉ đọc docker-compose.yaml + docker-compose.override.yaml.
+# Bật:
+#   docker compose -f docker-compose.yaml -f docker-compose.debug-ports.yml up -d
+# Tắt (về mặc định chỉ 8080/8761/5672/15672/6379):
+#   docker compose -f docker-compose.yaml -f docker-compose.debug-ports.yml down
+#   docker compose up -d
+#
+# Số cổng giữ NGUYÊN như bản cũ (8081-8085, 8093) nên postman/environments/*.yaml
+# và docs/van-hanh.md không phải sửa. Dải này đang trống trên máy vì project
+# ttcsn chỉ publish cổng biên.
+#
+# Bind 127.0.0.1 thay vì 0.0.0.0: Postman chạy trên máy này vẫn gọi được, nhưng
+# máy khác trong WiFi thì không vào được payment/booking/user...
+services:
+  auth-service:
+    ports:
+      - "127.0.0.1:8085:8085"
+  user-service:
+    ports:
+      - "127.0.0.1:8081:8081"
+  booking-service:
+    ports:
+      - "127.0.0.1:8082:8082"
+  movie-service:
+    ports:
+      - "127.0.0.1:8083:8083"
+  movie-service-2:
+    ports:
+      - "127.0.0.1:8093:8093"
+  payment-service:
+    ports:
+      - "127.0.0.1:8084:8084"

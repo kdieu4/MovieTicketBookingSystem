@@ -13,5 +13,7 @@ WORKDIR /app
 COPY --chown=app:app target/booking-service-0.0.1-SNAPSHOT.jar app.jar
 
 USER app
+# Chỉ là metadata: cổng app listen trong container, không publish ra host.
+# Muốn gọi thẳng từ máy host khi debug: docker-compose.debug-ports.yml
 EXPOSE 8082
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

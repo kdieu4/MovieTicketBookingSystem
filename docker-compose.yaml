@@ -105,8 +105,6 @@ services:
     build: ./auth-service
     image: auth-service
     container_name: ptpmhdv-auth-service
-    ports:
-      - "8085:8085"
     env_file: .env
     environment:
       <<: *app-env
@@ -128,8 +126,6 @@ services:
     build: ./user-service
     image: user-service
     container_name: ptpmhdv-user-service
-    ports:
-      - "8081:8081"
     env_file: .env
     environment:
       <<: *app-env
@@ -146,8 +142,6 @@ services:
     build: ./booking-service
     image: booking-service
     container_name: ptpmhdv-booking-service
-    ports:
-      - "8082:8082"
     env_file: .env
     environment:
       <<: *app-env
@@ -169,8 +163,6 @@ services:
     build: ./movie-service
     image: movie-service
     container_name: ptpmhdv-movie-service-1
-    ports:
-      - "8083:8083"
     env_file: .env
     environment:
       <<: *app-env
@@ -194,8 +186,6 @@ services:
     build: ./movie-service
     image: movie-service
     container_name: ptpmhdv-movie-service-2
-    ports:
-      - "8093:8093"
     env_file: .env
     environment:
       <<: *app-env
@@ -218,8 +208,6 @@ services:
     build: ./payment-service
     image: payment-service
     container_name: ptpmhdv-payment-service
-    ports:
-      - "8084:8084"
     env_file: .env
     environment:
       <<: *app-env
