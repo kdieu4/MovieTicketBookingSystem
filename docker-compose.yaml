@@ -15,7 +15,7 @@
 #
 # Hai container ha tang van publish cong ra host de service chay ngoai Docker
 # (localhost:6379, localhost:5672, RabbitMQ UI o localhost:15672) dung duoc.
-name: mtbs-th8
+name: ptpmhdv-nhom8-movie_system
 
 x-app-env: &app-env
   EUREKA_URL: http://eureka-server:8761/eureka/
@@ -29,8 +29,8 @@ x-app-depends: &app-depends
 services:
   eureka-server:
     build: ./eureka-server
-    image: mtbs/eureka-server:th8
-    container_name: mtbs-eureka
+    image: eureka-server
+    container_name: ptpmhdv-eureka-server
     ports:
       - "8761:8761"
     environment:
@@ -46,8 +46,8 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:6.2-alpine
-    container_name: mtbs-redis
+    image: redis
+    container_name: ptpmhdv-redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -61,8 +61,8 @@ services:
     restart: unless-stopped
 
   rabbitmq:
-    image: rabbitmq:management
-    container_name: mtbs-rabbitmq
+    image: rabbitmq
+    container_name: ptpmhdv-rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -81,8 +81,8 @@ services:
 
   api-gateway:
     build: ./api-gateway
-    image: mtbs/api-gateway:th8
-    container_name: mtbs-api-gateway
+    image: api-gateway
+    container_name: ptpmhdv-api-gateway
     ports:
       - "8080:8080"
     env_file: .env
@@ -103,8 +103,8 @@ services:
 
   auth-service:
     build: ./auth-service
-    image: mtbs/auth-service:th8
-    container_name: mtbs-auth-service
+    image: auth-service
+    container_name: ptpmhdv-auth-service
     ports:
       - "8085:8085"
     env_file: .env
@@ -126,8 +126,8 @@ services:
 
   user-service:
     build: ./user-service
-    image: mtbs/user-service:th8
-    container_name: mtbs-user-service
+    image: user-service
+    container_name: ptpmhdv-user-service
     ports:
       - "8081:8081"
     env_file: .env
@@ -144,8 +144,8 @@ services:
 
   booking-service:
     build: ./booking-service
-    image: mtbs/booking-service:th8
-    container_name: mtbs-booking-service
+    image: booking-service
+    container_name: ptpmhdv-booking-service
     ports:
       - "8082:8082"
     env_file: .env
@@ -167,8 +167,8 @@ services:
   # Instance 1 cua movie-service: cung image, cung Service ID MOVIE-SERVICE.
   movie-service:
     build: ./movie-service
-    image: mtbs/movie-service:th8
-    container_name: mtbs-movie-service-1
+    image: movie-service
+    container_name: ptpmhdv-movie-service-1
     ports:
       - "8083:8083"
     env_file: .env
@@ -192,8 +192,8 @@ services:
   # Instance 2: chi doi SERVER_PORT nen Eureka thay hai instance cung ten.
   movie-service-2:
     build: ./movie-service
-    image: mtbs/movie-service:th8
-    container_name: mtbs-movie-service-2
+    image: movie-service
+    container_name: ptpmhdv-movie-service-2
     ports:
       - "8093:8093"
     env_file: .env
@@ -216,8 +216,8 @@ services:
 
   payment-service:
     build: ./payment-service
-    image: mtbs/payment-service:th8
-    container_name: mtbs-payment-service
+    image: payment-service
+    container_name: ptpmhdv-payment-service
     ports:
       - "8084:8084"
     env_file: .env
