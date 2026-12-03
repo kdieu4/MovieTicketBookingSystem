@@ -63,6 +63,11 @@ services:
   rabbitmq:
     image: rabbitmq
     container_name: ptpmhdv-rabbitmq
+    # Image plain không bật management UI mặc định, và trạng thái plugin nằm trong
+    # filesystem container (không thuộc volume rabbitmq-data) nên bật tay sẽ mất
+    # mỗi lần recreate. Bật offline trước khi start node để cổng 15672 có UI như
+    # docs/van-hanh.md mô tả; `exec` để rabbitmq-server nhận đúng PID 1.
+    command: ["sh", "-c", "rabbitmq-plugins enable --offline rabbitmq_management && exec rabbitmq-server"]
     ports:
       - "5672:5672"
       - "15672:15672"
