@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { BrandGlassActionButton, BrandGlassButton } from "@/components/common/BrandButton";
-import { toast } from "@/components/common/toast";
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 const TIME_ZONE = "Asia/Ho_Chi_Minh";
 

@@ -5,8 +5,10 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ShowMoreButton from '@/components/common/ShowMoreButton';
+import Poster from '@/components/common/Poster';
+import Skeleton from '@/components/common/Skeleton';
 import PaymentQrModal from '@/components/booking/PaymentQrModal';
-import { toast } from '@/components/common/toast';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { usePagedGrid } from '@/utils/usePagedGrid';
 
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
@@ -247,11 +249,11 @@ export default function MyTicketsPage() {
                 key={i}
                 className="flex gap-4 rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] p-5"
               >
-                <div className="h-28 w-20 shrink-0 animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-fill-tertiary)]" />
+                <Skeleton shape="block" width={80} height={112} className="shrink-0 rounded-[var(--radius-sm)]" />
                 <div className="flex-1 space-y-3">
-                  <div className="h-5 w-48 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
-                  <div className="h-3 w-64 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
-                  <div className="h-3 w-40 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
+                  <Skeleton width={192} height={20} className="rounded-full" />
+                  <Skeleton width={256} height={12} className="rounded-full" />
+                  <Skeleton width={160} height={12} className="rounded-full" />
                 </div>
               </div>
             ))}
@@ -308,20 +310,12 @@ export default function MyTicketsPage() {
                 >
                   <div className="ticket-card overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] shadow-[var(--shadow-low)]">
                     <div className="flex flex-col gap-4 p-5 sm:flex-row">
-                    {ticket.posterUrl ? (
-                      // Ảnh poster lấy từ TMDB, dùng thẻ img để không cần cấu hình next/image
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={ticket.posterUrl}
-                        alt={ticket.movieTitle ? `Poster ${ticket.movieTitle}` : 'Poster phim'}
-                        className="h-32 w-24 shrink-0 rounded-[var(--radius-sm)] object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="flex h-32 w-24 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-fill-tertiary)] text-[11px] text-[var(--color-text-tertiary)]">
-                        Không có ảnh
-                      </div>
-                    )}
+                    <Poster
+                      src={ticket.posterUrl}
+                      alt={ticket.movieTitle ? `Poster ${ticket.movieTitle}` : 'Poster phim'}
+                      sizes="96px"
+                      className="h-32 w-24 shrink-0 rounded-[var(--radius-sm)]"
+                    />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-2">

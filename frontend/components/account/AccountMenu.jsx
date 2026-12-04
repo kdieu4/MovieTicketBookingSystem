@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
-import { toast } from '@/components/common/toast';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import {
   GlassTabs,
   GlassMenu,
@@ -41,7 +41,7 @@ export default function AccountMenu() {
   }
 
   return (
-    <GlassMenu>
+    <GlassMenu tempo="quick">
       {/* Trigger của kit: bấm vào menu "nở" ra từ chính nút này. Chỉ có icon nên bắt buộc aria-label.
           Giữ nguyên chất liệu gốc của kit (kính trong, tự lấy màu nền trang); chỉ ép lại kích thước
           40x40 tròn bằng `!` vì class mặc định h-12 px-5 của GlassMenuTrigger sẽ thắng. */}

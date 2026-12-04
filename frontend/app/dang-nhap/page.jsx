@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import Skeleton from '@/components/common/Skeleton';
 import TermsModal from '@/components/legal/TermsModal';
 import { GlassTabs } from '@/components/liquid-glass';
 import { GlassCheckbox } from '@/components/common/GlassCheckbox';
 import { BrandGlassButton } from '@/components/common/BrandButton';
-import { toast } from '@/components/common/toast';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { CheckIcon } from '@/components/common/Icons';
 
 // Đổi cho khớp backend của bạn. Hai endpoint dự kiến: POST /auth/login và POST /auth/register
@@ -203,12 +204,12 @@ export default function AuthPage() {
             aria-hidden="true"
             className="rounded-[var(--radius-xl)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] px-5 pb-6 pt-12 shadow-[var(--shadow-medium)] sm:px-8 sm:pb-8"
           >
-            <div className="mx-auto h-8 w-52 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
+            <Skeleton width={208} height={32} className="mx-auto rounded-full" />
             <div className="mt-8 space-y-4">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="space-y-2">
-                  <div className="h-3 w-16 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
-                  <div className="h-11 w-full animate-pulse rounded-[var(--radius-sm)] bg-[var(--color-fill-tertiary)]" />
+                  <Skeleton width={64} height={12} className="rounded-full" />
+                  <Skeleton shape="block" height={44} className="rounded-[var(--radius-sm)]" />
                 </div>
               ))}
             </div>
