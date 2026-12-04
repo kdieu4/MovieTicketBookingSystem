@@ -62,55 +62,19 @@ function placeOf(position: string, freeX: number, freeY: number): [number, numbe
 
 const verdicts = new WeakMap<Drawable, { key: string; ok: boolean }>()
 
-/** Nguồn có làm bẩn canvas không? `null` = không đủ thông tin, phải thử. */
-function taintsFrom(source: Drawable): boolean | null {
-  const isImg = source instanceof HTMLImageElement
-  const isVideo = source instanceof HTMLVideoElement
-  if (isImg || isVideo) {
-    const src = source.currentSrc || source.src || ''
-    if (!src) return null
-    if (/^(data:|blob:)/i.test(src)) return false
-    try {
-      if (new URL(src, location.href).origin === location.origin) return false
-    } catch {
-      return null
-    }
-    // Khác origin: chỉ sạch khi thẻ ảnh/video đã xin CORS và server cho phép.
-    return !(isImg ? source.crossOrigin : source.crossOrigin)
-  }
-  if (source instanceof HTMLCanvasElement) {
-    // Đọc 1 điểm từ canvas do GPU giữ (1440×900 chẳng hạn) là một lần chờ đồng bộ GPU: đo được
-    // 524 ms cho một lần. Mọi canvas trong trang này đều do chính app vẽ (kit liquid-glass,
-    // canvas hiệu ứng nội bộ) nên không thể bẩn; coi như sạch thay vì trả giá đó mỗi lần snapshot.
-    return false
-  }
-  return null
-}
-
 /**
  * Is this source safe to draw? One image without CORS (or an SVG, in some browsers)
  * taints the whole canvas and WebGL can then no longer read it, so each source is
  * tried once on a 1×1 canvas first. `key` is whatever makes it a different picture.
- *
- * The probe draws the whole picture into 1×1, i.e. a full decode + scale: measured 484 ms for
- * one hero image. The origin (plus the `crossOrigin` attribute) already answers it, so the
- * pixel probe is now only the last resort for sources that give no answer.
  */
 function isClean(source: Drawable, key = '') {
   const known = verdicts.get(source)
   if (known && known.key === key) return known.ok
-
-  const probe = taintsFrom(source)
-  if (probe !== null) {
-    verdicts.set(source, { key, ok: !probe })
-    return !probe
-  }
-
   let ok = false
   try {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    const probe = document.createElement('canvas')
+    probe.width = probe.height = 1
+    const ctx = probe.getContext('2d', { willReadFrequently: true })
     if (ctx) {
       ctx.drawImage(source, 0, 0, 1, 1)
       ctx.getImageData(0, 0, 1, 1)
@@ -626,6 +590,12 @@ export type DomSnapshotOptions = {
   origin: { left: number; top: number }
   /** Visit only elements whose box intersects this viewport rectangle. */
   region?: { left: number; top: number; right: number; bottom: number }
+  /**
+   * Fixed and sticky elements are painted only where they reach this viewport rectangle (default:
+   * wherever they reach the region). For a picture taken wider than what is read from it now: what
+   * is pinned to the viewport is no part of the page around, and would be left behind by a scroll.
+   */
+  pinnedIn?: { left: number; top: number; right: number; bottom: number }
   /** Return true to leave an element and everything inside it out. */
   skip?: (element: Element) => boolean
   /** Called when an image or an SVG that was not ready has loaded: draw again. */
@@ -688,7 +658,7 @@ function localeOf(lang: string) {
 }
 
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
-  const { origin, region, skip, onStale, cacheKey = document.documentElement.className, found } = options
+  const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found } = options
   const originX = origin.left
   const originY = origin.top
   const deferred: { element: Element; opacity: number }[] = []
@@ -847,7 +817,13 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     if (clips) ctx.restore()
   }
   walk(root, 1)
-  for (let i = 0; i < deferred.length; i++) walk(deferred[i].element, deferred[i].opacity, true)
+  for (let i = 0; i < deferred.length; i++) {
+    if (pinnedIn) {
+      const rect = deferred[i].element.getBoundingClientRect()
+      if (!(rect.right > pinnedIn.left && rect.left < pinnedIn.right && rect.bottom > pinnedIn.top && rect.top < pinnedIn.bottom)) continue
+    }
+    walk(deferred[i].element, deferred[i].opacity, true)
+  }
   ctx.globalAlpha = 1
 }
 

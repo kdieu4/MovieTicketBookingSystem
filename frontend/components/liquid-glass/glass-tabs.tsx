@@ -33,8 +33,6 @@ export type GlassTabsProps<T extends string> = {
   /** Classes of the selected (resting) pill; its background colour is the lens colour. */
   highlightClassName?: string
   className?: string
-  /** Nội dung phụ nằm ngay trong thân kính của thanh tab (patch riêng của dự án: tên màn đang mở). */
-  children?: ReactNode
 }
 
 const sizes = {
@@ -51,7 +49,6 @@ export function GlassTabs<T extends string>({
   size = 'md',
   highlightClassName = 'bg-[var(--color-brand-fill)]',
   className = '',
-  children,
   ...aria
 }: GlassTabsProps<T>) {
   return (
@@ -73,7 +70,7 @@ export function GlassTabs<T extends string>({
             key={o.value}
             value={o.value}
             aria-label={o['aria-label']}
-            className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
+            className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
               selected
                 ? 'text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
                 : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
@@ -91,8 +88,6 @@ export function GlassTabs<T extends string>({
           </SegmentedControlItem>
         )
       })}
-      {/* Con nằm trong thân kính: thanh tab rộng ra để chứa, kính tự vẽ lại theo kích thước mới. */}
-      {children}
     </SegmentedControl>
   )
 }

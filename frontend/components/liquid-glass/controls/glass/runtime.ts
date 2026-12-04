@@ -389,6 +389,8 @@ async function createRuntime() {
   // Cursor light, shared by every view. `mix` fades in on the first move and out when the
   // pointer leaves the window, so touch-only or idle pages keep the original fixed lighting.
   const pointer = { x: 0, y: 0, active: false, moved: false, mix: 0 }
+  // Đèn chuột chỉ theo con trỏ khi nó ở gần: sáng đủ khi ở trong khung hoặc cách mép
+  // NEAR_FULL px, tắt hẳn từ NEAR_FADE px. (Patch riêng của dự án.)
   const NEAR_FULL = 48
   const NEAR_FADE = 140
   window.addEventListener(
@@ -526,8 +528,8 @@ async function createRuntime() {
     const dx = pointer.x - (rect.left + v.lensX * spec.unit)
     const dy = pointer.y - (rect.top + v.lensY * spec.unit)
     const d = Math.hypot(dx, dy)
-    // The light only follows the pointer from close by: full while the cursor is on the control or
-    // within NEAR_FULL px of its edge, gone from NEAR_FADE px. Same rule as engine.ts.
+    // Đèn chỉ bám theo con trỏ từ gần: đủ khi con trỏ ở trên khung kính hoặc trong
+    // NEAR_FULL px quanh mép, tắt từ NEAR_FADE px.
     const gap = Math.hypot(
       Math.max(0, rect.left - pointer.x, pointer.x - rect.right),
       Math.max(0, rect.top - pointer.y, pointer.y - rect.bottom),

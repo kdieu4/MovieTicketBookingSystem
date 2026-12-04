@@ -12,6 +12,9 @@
 // own CSS background, so you colour it with a normal class. With `asChild` the glass goes
 // on your own element (a router link, an <a>) instead of a <button>.
 //
+// A label or an icon that changes (Save → Saved) comes in out of a blur, letter by letter for
+// plain text: that is GlassSwap of glass-layer.tsx, the same change Action Button makes.
+//
 // The button itself is UI SDK's: return a Promise from `onClick` and it stays pending
 // (no second press, announced to screen readers) until it settles. Needs @ui-sdk/core
 // and @ui-sdk/react. COPY VERBATIM. MIT.
@@ -19,7 +22,8 @@
 import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
-import { GlassLayer, type GlassMaterial } from './glass-layer'
+import type { GlassTempo } from './engine'
+import { GlassLayer, GlassSwap, type GlassMaterial } from './glass-layer'
 
 export type GlassButtonSize = 'sm' | 'md' | 'lg' | 'xl'
 
@@ -28,7 +32,7 @@ export type GlassButtonProps = {
   /** Glass look. Default `clear`. */
   material?: GlassMaterial
   size?: GlassButtonSize
-  /** An icon element (e.g. a lucide-react icon). */
+  /** An icon element (e.g. a Hugeicons icon). */
   icon?: ReactNode
   iconPosition?: 'start' | 'end'
   /** Clear glass: how much tint covers the backdrop (0–1). */
@@ -37,6 +41,8 @@ export type GlassButtonProps = {
   pull?: boolean
   /** Render the glass on the single child element (e.g. a router `<Link>`) instead of a `<button>`. */
   asChild?: boolean
+  /** `quick`: a label or an icon that changes comes in over 250 ms instead of about 400 (Emil Kowalski's timings). Default: the page's tempo (`setGlassTempo`), else `default`. */
+  tempo?: GlassTempo
   className?: string
 } & Omit<ComponentProps<typeof Button>, 'children' | 'className' | 'render'>
 
@@ -64,6 +70,7 @@ export function GlassButton({
   tint,
   pull = true,
   asChild = false,
+  tempo,
   className = '',
   type = 'button',
   ...rest
@@ -77,21 +84,22 @@ export function GlassButton({
   const content = (label: ReactNode) => (
     <>
       <GlassLayer material={material} tint={tint} pull={pull} />
-      {icon && iconPosition === 'start' && icon}
-      {label}
-      {icon && iconPosition === 'end' && icon}
+      {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
+      {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
+      <GlassSwap>{label}</GlassSwap>
+      {icon && iconPosition === 'end' && <GlassSwap>{icon}</GlassSwap>}
     </>
   )
   if (asChild) {
     const child = Children.only(children) as ReactElement<{ className?: string; children?: ReactNode }>
     return cloneElement(
       child,
-      { ...rest, 'data-glass-host': '', className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>,
+      { ...rest, 'data-glass-host': '', 'data-glass-tempo': tempo, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>,
       content(child.props.children),
     )
   }
   return (
-    <Button data-glass-host="" type={type} className={`${classes} ${className}`} {...rest}>
+    <Button data-glass-host="" data-glass-tempo={tempo} type={type} className={`${classes} ${className}`} {...rest}>
       {content(children)}
     </Button>
   )
