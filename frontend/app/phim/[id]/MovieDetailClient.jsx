@@ -11,7 +11,7 @@ import BookingFlow from '@/components/booking/BookingFlow';
 import TmdbReviews from '@/components/movie/TmdbReviews';
 import { IconArrowLeft, IconClock, IconCalendar, IconPlay, IconStar } from '@/components/common/Icons';
 import { BrandGlassButton } from '@/components/common/BrandButton';
-import { Reveal } from '@/components/common/Ascii';
+import { Reveal } from '@/components/common/Reveal';
 import { AGE_LABEL, STATUS_LABEL, formatDuration, formatRating, formatVoteCount } from '@/utils/movieHelpers';
 import '@/styles/booking-motion.css';
 

@@ -157,11 +157,6 @@
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-    /* ascii-reveal: glyph skeleton + text decode. */
-    --ascii-accent: #0066cc;
-    --ascii-skeleton: #7a7a7a;
-    --ascii-flash: #0066cc;
-    --ascii-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
     /* Tia sáng ở điểm click: dùng màu nhấn của web để hợp với link và nút. */
     --click-spark-color: #0066cc;
@@ -224,9 +219,6 @@
     --color-scrollbar-thumb: rgba(255, 255, 255, 0.28);
     --color-scrollbar-thumb-hover: rgba(255, 255, 255, 0.44);
 
-    --ascii-accent: #2997ff;
-    --ascii-skeleton: #a1a1a6;
-    --ascii-flash: #2997ff;
     --click-spark-color: #2997ff;
   }
 
@@ -469,9 +461,24 @@
   animation: page-in var(--motion-reveal) var(--ease-out) both;
 }
 
+/* Khối hiện dần khi vào trang (components/common/Reveal.jsx).
+   Chạy bằng CSS nên nội dung vẫn hiện dù JS chậm; `data-lazy="pending"`
+   giữ khối ẩn cho tới khi nó vào khung nhìn. */
+.reveal {
+  animation: page-in var(--motion-reveal) var(--ease-out) both;
+}
+
+.reveal[data-lazy="pending"] {
+  opacity: 0;
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .page-enter {
+  .page-enter,
+  .reveal,
+  .reveal[data-lazy="pending"] {
     animation: none;
+    opacity: 1;
   }
 }
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import ShowMoreButton from '@/components/common/ShowMoreButton';
-import { Reveal } from '@/components/common/Ascii';
+import { Reveal } from '@/components/common/Reveal';
 import { BrandGlassButton } from '@/components/common/BrandButton';
 import { usePagedGrid } from '@/utils/usePagedGrid';
 import { CINEMA_PAGE_SIZE, fetchCinemasPage } from '@/services/movieApi';
@@ -94,7 +94,6 @@ export default function CinemasPage({ initialPage = null, cities: cityOptions = 
               {grid.items.slice(0, grid.visibleCount).map((cinema, index) => (
                 <article
                   key={cinema.id}
-                  data-ascii="surface"
                   style={{ animationDelay: `${Math.min(index * 50, 300)}ms` }}
                   className="animate-fade-in flex flex-col rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] p-5 shadow-[var(--shadow-low)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-opaque-separator)] hover:shadow-[var(--shadow-medium)]"
                 >
