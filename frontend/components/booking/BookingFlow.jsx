@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SeatPicker, { SEAT_ANIMATIONS } from './SeatPicker';
 import PaymentQrModal from './PaymentQrModal';
-import { Reveal, Skeleton } from '@/components/common/Ascii';
+import { Reveal } from '@/components/common/Reveal';
+import Skeleton from '@/components/common/Skeleton';
 import { IconClose } from '@/components/common/Icons';
 import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
@@ -1051,7 +1052,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
                   <StepHeading title="Chọn thành phố" subtitle={movieLabel} />
 
                   <div className="mt-6">
-                    <Reveal loading={cities.status === 'loading' || cities.status === 'idle'} shimmer={false} lazy={false}>
+                    <Reveal loading={cities.status === 'loading' || cities.status === 'idle'} lazy={false}>
                     {(cities.status === 'loading' || cities.status === 'idle') && (
                       <CardSkeleton count={8} className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" label="Đang tải thành phố" />
                     )}
@@ -1101,7 +1102,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
                   />
 
                   <div className="mt-6">
-                    <Reveal loading={cinemas.status === 'loading' || cinemas.status === 'idle'} shimmer={false} lazy={false}>
+                    <Reveal loading={cinemas.status === 'loading' || cinemas.status === 'idle'} lazy={false}>
                     {(cinemas.status === 'loading' || cinemas.status === 'idle') && (
                       <CardSkeleton count={6} className="sm:grid-cols-2" label="Đang tải rạp chiếu" />
                     )}
@@ -1179,7 +1180,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
                   />
 
                   <div className="mt-6">
-                    <Reveal loading={showtimeStatus === 'loading' || showtimeStatus === 'idle'} shimmer={false} lazy={false}>
+                    <Reveal loading={showtimeStatus === 'loading' || showtimeStatus === 'idle'} lazy={false}>
                     {(showtimeStatus === 'loading' || showtimeStatus === 'idle') && <ShowtimeSkeleton />}
 
                     {showtimeStatus === 'error' && (
@@ -1319,7 +1320,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
                   <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                     {/* Cột trái: sơ đồ ghế */}
                     <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-primary)] p-5 sm:p-8">
-                      <Reveal loading={loadingSeats} shimmer={false} lazy={false}>
+                      <Reveal loading={loadingSeats} lazy={false}>
                         <SeatPicker
                           loadingSeats={loadingSeats}
                           seatsByRow={seatsByRow}
@@ -1531,7 +1532,7 @@ function CardSkeleton({ count, className = '', label }) {
   return (
     <div className={`grid gap-3 ${className}`} role="status" aria-label={label}>
       {Array.from({ length: count }).map((_, i) => (
-        <Skeleton key={i} rows={3} className="h-[58px] w-full rounded-[var(--radius-md)]" />
+        <Skeleton key={i} shape="block" height={58} className="rounded-[var(--radius-md)]" />
       ))}
     </div>
   );
@@ -1545,12 +1546,12 @@ function ShowtimeSkeleton() {
           key={i}
           className="rounded-[var(--radius-md)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] p-4"
         >
-          <Skeleton rows={1} width={192} height={16} className="mb-4 rounded-[var(--radius-xs)]" />
+          <Skeleton width={192} height={16} className="mb-4 rounded-[var(--radius-xs)]" />
           <div className="flex gap-2">
             {Array.from({ length: 4 }).map((__, j) => (
               <Skeleton
                 key={j}
-                rows={3}
+                shape="block"
                 width={88}
                 height={52}
                 className="rounded-[var(--radius-sm)]"

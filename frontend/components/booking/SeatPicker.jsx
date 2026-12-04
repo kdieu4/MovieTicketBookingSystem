@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from '@/components/common/Ascii';
+import Skeleton from '@/components/common/Skeleton';
 
 export const SEAT_ANIMATIONS = `
 @keyframes sp-seat-in {
@@ -33,16 +33,15 @@ export default function SeatPicker({ loadingSeats, seatsByRow, selectedSeats, on
   if (loadingSeats) {
     return (
       <div role="status" aria-live="polite">
-        <Skeleton rows={1} width="100%" height={6} className="mx-auto mb-10 max-w-xl rounded-full" />
+        <Skeleton width="100%" height={6} className="mx-auto mb-10 max-w-xl rounded-full" />
         <div className="overflow-x-auto pb-2">
           <div className="mx-auto flex min-w-[500px] flex-col items-center gap-3">
             {Array.from({ length: 6 }).map((_, row) => (
               <Skeleton
                 key={row}
-                rows={2}
+                shape="block"
                 width={388}
                 height={36}
-                seed={row}
                 className="rounded-[var(--radius-sm)]"
               />
             ))}

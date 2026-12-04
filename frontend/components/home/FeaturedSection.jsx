@@ -7,6 +7,7 @@ import BookingFlow, { prefetchCities } from '@/components/booking/BookingFlow';
 import { IconStar } from '@/components/common/Icons';
 import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
+import Skeleton from '@/components/common/Skeleton';
 import { formatRating, formatVoteCount } from '@/utils/movieHelpers';
 
 // Mỗi phần tử của hero vào lần lượt, tổng thời gian dưới 300ms để không bắt người dùng chờ.
@@ -49,7 +50,7 @@ export default function FeaturedSection({
   if (loading || !activeMovie) {
     return (
       <section className="mx-auto max-w-[1400px] px-4 pt-6 sm:px-6 lg:px-8">
-        <div className="h-[420px] animate-pulse rounded-[28px] bg-[var(--color-fill-tertiary)]" />
+        <Skeleton shape="block" width="100%" height={420} className="rounded-[28px]" />
       </section>
     );
   }

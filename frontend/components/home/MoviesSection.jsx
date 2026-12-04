@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import MovieCard from '@/components/movie/MovieCard';
 import { IconFilter } from '@/components/common/Icons';
+import Poster from '@/components/common/Poster';
 import ShowMoreButton from '@/components/common/ShowMoreButton';
 import Skeleton from '@/components/common/Skeleton';
 import { usePagedGrid } from '@/utils/usePagedGrid';
@@ -251,17 +251,13 @@ export default function MoviesSection({ onSelectShowtime }) {
                     href={`/phim/${movie.id}`}
                     className="animate-fade-in group surface flex items-center gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-[var(--color-border-opaque-separator)]"
                   >
-                    <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-[10px] bg-[var(--color-fill-tertiary)]">
-                      {movie.posterUrl && (
-                        <Image
-                          src={movie.posterUrl}
-                          alt={`Poster phim ${movie.title}`}
-                          fill
-                          sizes="64px"
-                          className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-105"
-                        />
-                      )}
-                    </div>
+                    <Poster
+                      src={movie.posterUrl}
+                      alt={`Poster phim ${movie.title}`}
+                      sizes="64px"
+                      className="h-24 w-16 shrink-0 rounded-[10px]"
+                      imgClassName="transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-105"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold tracking-tight text-[var(--color-text-primary)]">
                         {movie.title}
@@ -293,7 +289,9 @@ export default function MoviesSection({ onSelectShowtime }) {
 function CardSkeleton() {
   return (
     <div>
-      <Skeleton className="aspect-[2/3] w-full rounded-[18px]" />
+      <div className="aspect-[2/3] w-full">
+        <Skeleton shape="block" width="100%" height="100%" className="rounded-[18px]" />
+      </div>
       <Skeleton lines={2} widths={['78%', '46%']} className="mt-3" />
     </div>
   );

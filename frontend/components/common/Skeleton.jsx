@@ -1,24 +1,47 @@
-// Khung chờ xám (pulse) cho danh sách dài: không tạo canvas như ASCII nên không lag khi có nhiều phim.
-export default function Skeleton({ lines, widths = [], width, height, className = '' }) {
-  if (lines) {
+"use client";
+
+import { Skeleton as FabricSkeleton } from '@/components/fabricui/skeleton';
+
+// Khung chờ dùng chung của site: bọc Skeleton của Fabric Kit (hạt dither lướt
+// qua) và giữ API cũ (lines/widths/width/height) để các chỗ đang gọi không phải
+// viết lại. Muốn một khối lớn thì truyền `height` hoặc `shape="block"`.
+export default function Skeleton({
+  lines,
+  widths = [],
+  width = '100%',
+  height,
+  shape,
+  className = '',
+  ...props
+}) {
+  // Nhiều dòng chữ: mỗi dòng một khối --line, xếp dọc theo width đã cho.
+  if (lines && lines > 1) {
     return (
-      <div aria-hidden="true" className={`flex flex-col gap-2 ${className}`}>
+      <span
+        aria-hidden="true"
+        className={`fui fui-skeleton flex flex-col gap-2 ${className}`}
+        style={width ? { width } : undefined}
+      >
         {Array.from({ length: lines }).map((_, index) => (
-          <div
+          <FabricSkeleton
             key={index}
-            className="h-3 animate-pulse rounded-[var(--radius-xs)] bg-[var(--color-fill-tertiary)]"
+            shape="line"
+            width={widths[index] ?? '100%'}
             style={{ width: widths[index] ?? '100%' }}
           />
         ))}
-      </div>
+      </span>
     );
   }
 
   return (
-    <div
+    <FabricSkeleton
       aria-hidden="true"
-      className={`animate-pulse bg-[var(--color-fill-tertiary)] ${className}`}
-      style={{ width, height }}
+      shape={shape ?? (height === undefined && !widths.length ? 'line' : 'block')}
+      width={widths[0] ?? width}
+      height={height}
+      className={className}
+      {...props}
     />
   );
 }

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SeatPicker, { SEAT_ANIMATIONS } from './SeatPicker';
-import { Reveal, Skeleton } from '@/components/common/Ascii';
+import { Reveal } from '@/components/common/Reveal';
+import Skeleton from '@/components/common/Skeleton';
 import { IconClose } from '@/components/common/Icons';
 import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
@@ -836,7 +837,7 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
                   )}
 
                   <div className="mt-6">
-                    <Reveal loading={viewStatus === 'loading' || viewStatus === 'idle'} shimmer={false} lazy={false}>
+                    <Reveal loading={viewStatus === 'loading' || viewStatus === 'idle'} lazy={false}>
                     {viewStatus === 'loading' && <ShowtimeSkeleton />}
 
                     {viewStatus === 'error' && (
@@ -1019,7 +1020,7 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
                   <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                     {/* Cột trái: sơ đồ ghế */}
                     <div className="rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-primary)] p-5 sm:p-8">
-                      <Reveal loading={loadingSeats} shimmer={false} lazy={false}>
+                      <Reveal loading={loadingSeats} lazy={false}>
                         <SeatPicker
                           loadingSeats={loadingSeats}
                           seatsByRow={seatsByRow}
@@ -1145,7 +1146,7 @@ function ShowtimeSkeleton() {
             {Array.from({ length: 4 }).map((__, j) => (
               <Skeleton
                 key={j}
-                rows={3}
+                shape="block"
                 width={88}
                 height={52}
                 className="rounded-[var(--radius-sm)]"

@@ -1,0 +1,64 @@
+/*
+ * skeleton.css — Skeleton (skeleton.js). From components/fabricui/skeleton.css.
+ *
+ * Khung chờ của Fabric Kit: một dải hạt dither 1-bit lướt qua các khối xám
+ * (skeleton-engine.js), tính theo toạ độ trang nên cả vùng cùng một nhịp.
+ * Khi nội dung tới, nó hiện dần đè lên khung chờ.
+ *
+ *   <div class="loadable" data-loading>
+ *     <div class="loadable__skeleton" aria-hidden="true">
+ *       <span class="skeleton skeleton--circle" style="--w:40px"></span>
+ *       <span class="skeleton skeleton--line" style="--w:60%"></span>
+ *     </div>
+ *     <div class="loadable__content">…nội dung thật…</div>
+ *   </div>
+ *
+ * Hình dạng: --line (chữ, cao 10px), --circle (avatar), --block (còn lại,
+ * đặt --h). Bề rộng đặt bằng --w.
+ */
+
+/* Bản đồ token Fabric Kit sang token của site, để khung chờ theo theme sáng/tối. */
+.fui-skeleton {
+  --fabric-raised: var(--color-fill-tertiary);
+  --fabric-shimmer: rgb(0 0 0 / 0.09);
+  --fabric-roundness: 0.4;
+  --fabric-ease-out: var(--ease-out);
+}
+:root[data-theme="dark"] .fui-skeleton {
+  --fabric-shimmer: rgb(255 255 255 / 0.14);
+}
+
+.skeleton:where(.fui-skeleton, .fui-skeleton *) {
+  --w: 100%;
+  --h: 10px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  border-radius: calc(var(--h) * var(--fabric-roundness));
+  background: var(--fabric-raised);
+}
+.skeleton--line:where(.fui-skeleton, .fui-skeleton *) { --h: 10px; }
+.skeleton--circle:where(.fui-skeleton, .fui-skeleton *) { --h: var(--w); border-radius: 50%; }
+.skeleton--block:where(.fui-skeleton, .fui-skeleton *) { border-radius: calc(min(var(--h), 40px) * var(--fabric-roundness)); }
+.skeleton > canvas:where(.fui-skeleton, .fui-skeleton *) { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- Đang tải → đã xong ---------- */
+.loadable:where(.fui-skeleton, .fui-skeleton *) { display: grid; }
+.loadable > *:where(.fui-skeleton, .fui-skeleton *) { grid-area: 1 / 1; }
+.loadable__skeleton:where(.fui-skeleton, .fui-skeleton *) { transition: opacity 220ms ease-out; }
+.loadable__content:where(.fui-skeleton, .fui-skeleton *) { transition: opacity 320ms ease-out 80ms, transform 320ms var(--fabric-ease-out) 80ms; }
+.loadable[data-loading] .loadable__content:where(.fui-skeleton, .fui-skeleton *) { opacity: 0; transform: translateY(3px); visibility: hidden; transition: none; }
+.loadable:not([data-loading]) .loadable__skeleton:where(.fui-skeleton, .fui-skeleton *) { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .loadable__skeleton:where(.fui-skeleton, .fui-skeleton *), .loadable__content:where(.fui-skeleton, .fui-skeleton *) { transition-duration: 0ms !important; transition-delay: 0ms !important; }
+}
+
+/* ---------- Fabric: cả thẻ gợn như vải khi tải (<Loadable fabric>) ---------- */
+.loadable-fabric:where(.fui-skeleton, .fui-skeleton *) { position: relative; display: grid; }
+.loadable-fabric[data-cloth] > .loadable:where(.fui-skeleton, .fui-skeleton *) { opacity: 0; }
+.loadable-fabric > .cloth:where(.fui-skeleton, .fui-skeleton *) { position: absolute; left: 0; top: 0; z-index: 2; display: none; pointer-events: none; clip-path: none; }
+.loadable-fabric > .cloth canvas:where(.fui-skeleton, .fui-skeleton *) { position: absolute; pointer-events: none; }

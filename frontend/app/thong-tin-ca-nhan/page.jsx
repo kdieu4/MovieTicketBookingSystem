@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { BrandGlassButton } from '@/components/common/BrandButton';
+import Skeleton from '@/components/common/Skeleton';
+import { toast } from '@/components/liquid-glass/glass-toast';
 
 const INPUT_OK =
   'mt-1.5 h-11 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-separator)] bg-[var(--color-bg-secondary)] px-3.5 text-sm text-[var(--color-text-primary)] transition-[border-color,box-shadow] duration-200 focus:border-[var(--color-brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-primary)]/20 disabled:cursor-not-allowed disabled:bg-[var(--color-fill-tertiary)] disabled:text-[var(--color-text-secondary)]';
@@ -28,7 +30,6 @@ export default function ProfilePage() {
   const [form, setForm] = useState({ fullName: '', phoneNumber: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState(null); // { tone: 'success' | 'error', text }
 
   useEffect(() => {
     let alive = true;
@@ -69,7 +70,6 @@ export default function ProfilePage() {
     event.preventDefault();
     if (saving) return;
 
-    setNotice(null);
     setSaving(true);
 
     try {
@@ -90,9 +90,9 @@ export default function ProfilePage() {
 
       setProfile(body);
       setForm({ fullName: body.fullName ?? '', phoneNumber: body.phoneNumber ?? '' });
-      setNotice({ tone: 'success', text: 'Đã lưu thay đổi.' });
+      toast.success('Đã lưu thay đổi', { description: 'Thông tin tài khoản đã được cập nhật.' });
     } catch (err) {
-      setNotice({ tone: 'error', text: err.message });
+      toast.error(err.message || 'Không lưu được thay đổi.');
     } finally {
       setSaving(false);
     }
@@ -109,8 +109,8 @@ export default function ProfilePage() {
             className="rounded-[var(--radius-xl)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] p-6 shadow-[var(--shadow-medium)]"
           >
             <div className="flex items-center gap-5">
-              <div className="h-16 w-16 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
-              <div className="h-6 w-40 animate-pulse rounded-full bg-[var(--color-fill-tertiary)]" />
+              <Skeleton shape="circle" width={64} />
+              <Skeleton width={160} height={24} className="rounded-full" />
             </div>
           </div>
         )}
@@ -201,19 +201,7 @@ export default function ProfilePage() {
                   />
                 </div>
 
-                <div className="mt-2 flex items-center justify-between gap-4 sm:col-span-2">
-                  <p
-                    role={notice?.tone === 'error' ? 'alert' : 'status'}
-                    aria-live="polite"
-                    className={`text-xs ${
-                      notice?.tone === 'error'
-                        ? 'text-[var(--color-system-error)]'
-                        : 'text-[var(--color-system-success)]'
-                    }`}
-                  >
-                    {notice?.text ?? ''}
-                  </p>
-
+                <div className="mt-2 flex items-center justify-end gap-4 sm:col-span-2">
                   <BrandGlassButton
                     type="submit"
                     size="md"
