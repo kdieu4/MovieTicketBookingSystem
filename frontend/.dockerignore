@@ -1,0 +1,7 @@
+node_modules
+.next
+.backup
+npm-debug.log*
+tsconfig.tsbuildinfo
+# Khong dua secret trong .env.local vao image; bien moi truong do compose cap.
+.env*

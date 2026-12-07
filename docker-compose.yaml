@@ -10,6 +10,9 @@
 #                    (cd $s && mvn -q -DskipTests package); done
 #   2) docker compose up -d --build
 #
+# Frontend (Next.js) build trong Docker nen khong can buoc rieng; truy cap
+# http://localhost:3000 sau khi stack len.
+#
 # Chi can Redis + RabbitMQ (chay service bang IDE tren may): 
 #   docker compose up -d redis rabbitmq
 #
@@ -207,6 +210,38 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
+    restart: unless-stopped
+
+  # Next.js: trinh duyet goi Gateway qua localhost:8080, con route handler/BFF
+  # goi thang service trong Docker network.
+  frontend:
+    build: ./frontend
+    image: frontend
+    container_name: ptpmhdv-frontend
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      MOVIE_SERVICE_URL: http://api-gateway:8080
+      BOOKING_SERVICE_URL: http://api-gateway:8080
+      AUTH_SERVICE_URL: http://api-gateway:8080
+      PAYMENT_SERVICE_URL: http://api-gateway:8080
+      USER_SERVICE_URL: http://user-service:8081
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SUPPORT_TO_EMAIL: ${SUPPORT_TO_EMAIL:-}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    healthcheck:
+      # Image node khong co curl; dung fetch co san cua Node.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     restart: unless-stopped
 
   payment-service:
