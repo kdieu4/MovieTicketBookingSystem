@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEENEMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+/* ══════════════════════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════════════════════ */
+:root {
+  color-scheme: dark;
+  --bg:        #07070a;
+  --text:      #f7f7f8;
+  --muted:     #9f9fa8;
+  --red:       #eb2449;
+  --red-rgb:   235,36,73;
+  --gold-rgb:  215,178,102;
+  --lamp-rgb:  255,208,148;
+  --e-out:     cubic-bezier(.22,1,.36,1);
+  --e-cinema:  cubic-bezier(.72,0,.16,1);
+}
+
+/* ══════════════════════════════════════════════════════════
+   BASE
+══════════════════════════════════════════════════════════ */
+*,*::before,*::after { box-sizing:border-box }
+html,body { min-height:100% }
+html      { background:var(--bg) }
+body      { margin:0; overflow-x:hidden; color:var(--text);
+            font-family:"Manrope",sans-serif; -webkit-font-smoothing:antialiased }
+
+/* ══════════════════════════════════════════════════════════
+   SITE (trang chủ phía sau intro)
+══════════════════════════════════════════════════════════ */
+.site {
+  min-height:100vh;
+  opacity:.38; filter:brightness(.38) blur(5px); transform:scale(1.045);
+  transition: opacity 1100ms var(--e-out), filter 1200ms ease, transform 1400ms var(--e-out);
+}
+.site.show { opacity:1; filter:none; transform:none }
+
+.site-header {
+  position:absolute; inset:0 0 auto; z-index:5;
+  display:flex; align-items:center;
+  min-height:76px; padding:0 clamp(22px,5vw,76px);
+  background:linear-gradient(180deg,rgba(0,0,0,.85),rgba(0,0,0,.18) 65%,transparent);
+}
+.site-logo      { margin-right:auto; color:#fff; font-size:20px; font-weight:800; letter-spacing:.15em }
+.site-logo span { color:var(--red) }
+.site-nav       { display:flex; gap:30px; margin-right:30px }
+.site-nav a     { color:rgba(255,255,255,.67); font-size:13px; font-weight:500;
+                  text-decoration:none; transition:color 180ms }
+.site-nav a:hover { color:#fff }
+.login-btn {
+  min-height:40px; padding:0 18px;
+  border:1px solid rgba(255,255,255,.2); border-radius:999px;
+  background:rgba(255,255,255,.07); color:#fff; cursor:pointer;
+  font:inherit; backdrop-filter:blur(12px);
+}
+.hero {
+  position:relative; display:flex; align-items:flex-end;
+  min-height:100vh; overflow:hidden;
+  padding:150px clamp(22px,7vw,100px) clamp(58px,10vh,108px);
+  isolation:isolate;
+}
+.hero-bg {
+  position:absolute; inset:0; z-index:-3;
+  background:
+    radial-gradient(circle at 72% 35%,rgba(255,138,80,.72),transparent 7%),
+    radial-gradient(circle at 73% 38%,rgba(235,36,73,.34),transparent 21%),
+    radial-gradient(ellipse at 76% 62%,rgba(90,30,92,.85),transparent 43%),
+    linear-gradient(118deg,#07070a 10%,#16101f 46%,#4a0f20 76%,#0f070b);
+}
+.hero-bg::before {
+  position:absolute; top:8%; right:8%;
+  width:min(48vw,650px); aspect-ratio:1; content:"";
+  border:1px solid rgba(255,255,255,.08); border-radius:50%;
+  background:
+    radial-gradient(circle,transparent 0 16%,rgba(255,255,255,.05) 16.3% 16.7%,
+      transparent 17% 31%,rgba(255,255,255,.045) 31.3% 31.7%,
+      transparent 32% 46%,rgba(255,255,255,.04) 46.3% 46.7%,transparent 47%),
+    conic-gradient(from 20deg,rgba(255,255,255,.01),rgba(255,255,255,.12),
+      rgba(255,255,255,.01),rgba(255,255,255,.08),rgba(255,255,255,.01));
+  transform:rotate(-9deg);
+}
+.hero-bg::after {
+  position:absolute; inset:0; content:"";
+  background:
+    linear-gradient(90deg,#07070a,rgba(7,7,10,.88) 26%,transparent 72%),
+    linear-gradient(0deg,#07070a,transparent 50%),
+    radial-gradient(circle,transparent 32%,rgba(0,0,0,.55));
+}
+.hero-content { width:min(670px,100%) }
+.eyebrow {
+  display:flex; align-items:center; gap:11px;
+  margin-bottom:18px; color:rgba(255,255,255,.62);
+  font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+}
+.eyebrow::before { width:30px; height:2px; content:""; background:var(--red) }
+.hero h1 { margin:0; font-size:clamp(54px,8.6vw,112px); font-weight:800;
+            letter-spacing:-.075em; line-height:.88 }
+.hero p  { max-width:560px; margin:28px 0 25px; color:rgba(255,255,255,.68);
+            font-size:clamp(15px,1.5vw,18px); line-height:1.7 }
+.meta    { display:flex; flex-wrap:wrap; gap:13px; margin-bottom:32px;
+            color:rgba(255,255,255,.74); font-size:13px }
+.meta span:not(:last-child) { padding-right:13px; border-right:1px solid rgba(255,255,255,.16) }
+.actions { display:flex; flex-wrap:wrap; gap:12px }
+.btn-p,.btn-s {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:52px; padding:0 24px;
+  border-radius:999px; color:#fff; font:700 14px/1 "Manrope",sans-serif;
+  text-decoration:none;
+}
+.btn-p { background:var(--red); box-shadow:0 14px 38px rgba(var(--red-rgb),.3) }
+.btn-s { border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.07);
+          backdrop-filter:blur(12px) }
+
+/* ══════════════════════════════════════════════════════════
+   INTRO SHELL
+   overflow:hidden clips tất cả nội dung zoom ra ngoài viewport
+══════════════════════════════════════════════════════════ */
+.intro {
+  position:fixed; inset:0; z-index:1000;
+  overflow:hidden;        /* ← giữ nguyên, đây là thứ clip zoom */
+  background:#020203;
+  isolation:isolate;
+}
+.intro[hidden] { display:none }
+
+.intro-bg {
+  position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse at 50% 51%,rgba(85,10,25,.28),transparent 36%),
+    #020203;
+}
+
+/* ══════════════════════════════════════════════════════════
+   RÈM NHUNG
+══════════════════════════════════════════════════════════ */
+.curtain {
+  position:absolute; top:-3%; bottom:-3%; z-index:2;
+  width:calc(50% + 4px);
+  will-change:transform,filter; backface-visibility:hidden;
+}
+.cl { left:0;  transform-origin:left center  }
+.cr { right:0; transform-origin:right center }
+
+.c-face {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(180deg,
+      rgba(0,0,0,.85) 0%,rgba(0,0,0,.18) 12%,
+      transparent 30%,transparent 76%,rgba(0,0,0,.62) 100%
+    ),
+    repeating-linear-gradient(90deg,
+      #120103 0,#250207 5%,#520915 13%,
+      #8c1428 21%,#af2840 27%,
+      #7a1022 32%,#380510 40%,
+      #160103 49%,#4d0812 58%,
+      #9c1731 68%,#5b0a1a 77%,
+      #250209 88%,#110102 100%
+    );
+  background-size:100% 100%,clamp(200px,24vw,400px) 100%;
+  box-shadow:inset 0 24px 44px rgba(0,0,0,.62),inset 0 -38px 72px rgba(0,0,0,.7);
+}
+.c-face::before {
+  position:absolute; inset:0; content:""; opacity:.3;
+  background:repeating-linear-gradient(93deg,
+    transparent 0 12%,rgba(255,255,255,.14) 17%,
+    transparent 23% 37%,rgba(0,0,0,.52) 44%,transparent 53% 100%
+  );
+  mix-blend-mode:soft-light;
+}
+.c-face::after {
+  position:absolute; inset:0; content:"";
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.28),transparent 18% 82%,rgba(0,0,0,.35)),
+    linear-gradient(0deg,rgba(var(--gold-rgb),.82) 0 2px,transparent 2px);
+}
+.cl .c-face { right:-18px }
+.cr .c-face { left:-18px; transform:scaleX(-1) }
+
+.c-edge {
+  position:absolute; top:0; bottom:0; width:9px; opacity:.7;
+  background:linear-gradient(90deg,
+    rgba(0,0,0,.8),rgba(var(--gold-rgb),.4),rgba(255,235,185,.18),rgba(0,0,0,.8)
+  );
+  box-shadow:0 0 22px rgba(0,0,0,.9);
+}
+.cl .c-edge { right:-3px }
+.cr .c-edge { left:-3px; transform:scaleX(-1) }
+
+/* ══════════════════════════════════════════════════════════
+   ĐÈN SÂN KHẤU
+══════════════════════════════════════════════════════════ */
+.spots {
+  position:absolute; inset:0; z-index:3;
+  overflow:hidden; pointer-events:none;
+}
+.spot {
+  position:absolute; inset:-8%; opacity:0;
+  mix-blend-mode:screen; will-change:opacity,transform;
+}
+.sl {
+  transform-origin:7% 100%;
+  background:
+    radial-gradient(circle at 7% 100%,
+      rgba(var(--lamp-rgb),.64) 0,rgba(var(--lamp-rgb),.22) 7vmax,transparent 22vmax
+    ),
+    conic-gradient(from 0deg at 7% 100%,
+      transparent 0deg,rgba(var(--lamp-rgb),.01) 11deg,rgba(var(--lamp-rgb),.1) 21deg,
+      rgba(var(--lamp-rgb),.44) 33deg,rgba(var(--lamp-rgb),.16) 43deg,
+      transparent 55deg,transparent 360deg
+    );
+  -webkit-mask-image:radial-gradient(circle at 7% 100%,
+    #000 0,rgba(0,0,0,.96) 24vmax,rgba(0,0,0,.48) 54vmax,transparent 90vmax);
+  mask-image:radial-gradient(circle at 7% 100%,
+    #000 0,rgba(0,0,0,.96) 24vmax,rgba(0,0,0,.48) 54vmax,transparent 90vmax);
+}
+.sr {
+  transform-origin:93% 100%;
+  background:
+    radial-gradient(circle at 93% 100%,
+      rgba(var(--lamp-rgb),.64) 0,rgba(var(--lamp-rgb),.22) 7vmax,transparent 22vmax
+    ),
+    conic-gradient(from 304deg at 93% 100%,
+      transparent 0deg,rgba(var(--lamp-rgb),.01) 8deg,rgba(var(--lamp-rgb),.1) 18deg,
+      rgba(var(--lamp-rgb),.44) 30deg,rgba(var(--lamp-rgb),.16) 40deg,
+      transparent 52deg,transparent 360deg
+    );
+  -webkit-mask-image:radial-gradient(circle at 93% 100%,
+    #000 0,rgba(0,0,0,.96) 24vmax,rgba(0,0,0,.48) 54vmax,transparent 90vmax);
+  mask-image:radial-gradient(circle at 93% 100%,
+    #000 0,rgba(0,0,0,.96) 24vmax,rgba(0,0,0,.48) 54vmax,transparent 90vmax);
+}
+.s-focus {
+  position:absolute; top:50%; left:50%;
+  width:min(880px,94vw); height:min(400px,55vw);
+  opacity:0; border-radius:50%;
+  background:radial-gradient(ellipse,
+    rgba(255,242,220,.26),rgba(var(--lamp-rgb),.1) 30%,
+    rgba(var(--lamp-rgb),.03) 56%,transparent 72%
+  );
+  filter:blur(22px);
+  transform:translate(-50%,-50%) scale(.52);
+  will-change:opacity,transform;
+}
+.l-flare {
+  position:absolute; top:51%; left:50%;
+  width:min(1150px,118vw); height:2px; opacity:0;
+  background:linear-gradient(90deg,
+    transparent,
+    rgba(var(--lamp-rgb),.07) 18%,rgba(var(--lamp-rgb),.62) 44%,
+    rgba(255,252,245,1) 50%,
+    rgba(var(--lamp-rgb),.62) 56%,rgba(var(--lamp-rgb),.07) 82%,
+    transparent
+  );
+  box-shadow:0 0 10px rgba(255,238,208,.92),0 0 38px rgba(var(--lamp-rgb),.5);
+  transform:translate(-50%,-50%) scaleX(.05);
+  will-change:opacity,transform;
+}
+
+/* ══════════════════════════════════════════════════════════
+   BRAND LOCKUP
+   Hiển thị đầu rồi fade out khi zoom bắt đầu.
+   KHÔNG bao giờ chứa element zoom bên trong.
+══════════════════════════════════════════════════════════ */
+.brand-scene {
+  position:absolute; inset:0; z-index:5;
+  display:grid; place-items:center; pointer-events:none;
+}
+.brand-lockup {
+  display:flex; flex-direction:column; align-items:center;
+  width:min(1050px,94vw); opacity:0;
+  will-change:opacity,transform,filter;
+}
+.b-mark     { position:relative; width:50px; height:50px; margin-bottom:26px }
+.b-mark svg { display:block; width:100%; height:100%; overflow:visible }
+
+.m-ring {
+  fill:rgba(255,255,255,.012); stroke:rgba(255,255,255,.88);
+  stroke-width:1.25; stroke-linecap:round;
+  stroke-dasharray:138; stroke-dashoffset:138;
+}
+.m-apt  { opacity:0; fill:rgba(255,255,255,.8); transform-origin:24px 24px }
+.m-core { fill:var(--red); opacity:0; transform:scale(0); transform-origin:24px 24px;
+          filter:drop-shadow(0 0 8px rgba(var(--red-rgb),.9)) }
+
+.word-win {
+  /* clips rise-from-below reveal của wordmark */
+  overflow:hidden; padding:10px 4vw 14px;
+}
+.wordmark {
+  position:relative; margin:0; color:#fff;
+  font-size:clamp(50px,11vw,136px); font-weight:800;
+  letter-spacing:.13em; text-indent:.13em; line-height:.84; white-space:nowrap;
+  text-shadow:0 1px 0 rgba(255,255,255,.26),0 0 32px rgba(var(--lamp-rgb),.16);
+  transform:translateY(125%);
+  will-change:transform,letter-spacing,filter;
+}
+.wordmark::after {
+  position:absolute; inset:-30% -12%; content:""; opacity:0;
+  background:linear-gradient(105deg,transparent 34%,rgba(255,247,230,.88) 49%,transparent 64%);
+  mix-blend-mode:screen; transform:translateX(-80%);
+}
+.b-caption {
+  margin:22px 0 0; opacity:0; transform:translateY(7px);
+  color:rgba(255,255,255,.52); font-size:clamp(10px,1.1vw,12px);
+  font-weight:600; letter-spacing:.32em; text-transform:uppercase;
+}
+
+/* ══════════════════════════════════════════════════════════
+   ZOOM STAGE — LAYER ĐỘC LẬP
+   ─────────────────────────────────────────────────────────
+   Đây là thứ duy nhất zoom.
+   z-index:15 → nằm trên vignette, grain, curtains, spots, lockup.
+   KHÔNG có overflow:hidden ở đây — dùng của .intro.
+   opacity:1 XUYÊN SUỐT zoom — KHÔNG fade trong khi scale.
+   Chính .intro shell sẽ fade ở cuối cùng.
+══════════════════════════════════════════════════════════ */
+.zoom-stage {
+  position:absolute; inset:0; z-index:15;
+  display:grid; place-items:center;
+  pointer-events:none;
+}
+.zoom-word {
+  margin:0; color:#fff;
+  /* Kích thước PHẢI khớp chính xác với .wordmark để crossfade liền mạch */
+  font-size:clamp(50px,11vw,136px); font-weight:800;
+  letter-spacing:.13em; text-indent:.13em; line-height:.84; white-space:nowrap;
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.26),
+    0 0 55px rgba(var(--lamp-rgb),.22),
+    0 0 120px rgba(var(--lamp-rgb),.1);
+
+  /* Zoom quanh chữ N giữa SEENEMA (~49.5% từ trái) */
+  transform-origin:49.5% 50%;
+
+  opacity:0;
+  /* GPU layer — tránh repaint khi scale lớn */
+  transform:translateZ(0) scale(1);
+  will-change:transform,opacity;
+}
+
+/* ══════════════════════════════════════════════════════════
+   VIGNETTE + GRAIN
+   z-index thấp hơn zoom-stage (15) để letterform zoom hiện đầy đủ
+══════════════════════════════════════════════════════════ */
+.vignette {
+  position:absolute; inset:0; z-index:8; pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.62),transparent 22% 72%,rgba(0,0,0,.7)),
+    radial-gradient(ellipse,transparent 22%,rgba(0,0,0,.58) 100%);
+}
+.grain {
+  position:absolute; inset:-35%; z-index:9; opacity:.052; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+  animation:grainDrift 320ms steps(2,end) infinite;
+}
+
+/* ══════════════════════════════════════════════════════════
+   CONTROLS
+══════════════════════════════════════════════════════════ */
+.skip-btn {
+  position:absolute;
+  top:max(18px,env(safe-area-inset-top));
+  right:max(18px,env(safe-area-inset-right));
+  z-index:20;
+  min-width:76px; min-height:42px; padding:0 17px;
+  border:1px solid rgba(255,255,255,.17); border-radius:999px;
+  background:rgba(5,5,8,.38); color:rgba(255,255,255,.66);
+  font:600 12px/1 "Manrope",sans-serif; cursor:pointer; opacity:0;
+  backdrop-filter:blur(12px);
+  transition:color 180ms ease,border-color 180ms ease,background 180ms ease,transform 120ms ease;
+}
+.skip-btn:hover  { border-color:rgba(255,255,255,.46); background:rgba(5,5,8,.7); color:#fff }
+.skip-btn:active { transform:scale(.96) }
+.skip-btn:focus-visible,.replay-btn:focus-visible { outline:2px solid #fff; outline-offset:3px }
+
+.replay-btn {
+  position:fixed; right:20px; bottom:20px; z-index:50;
+  display:inline-flex; align-items:center; gap:8px;
+  min-height:42px; padding:0 16px;
+  border:1px solid rgba(255,255,255,.16); border-radius:999px;
+  background:rgba(10,10,14,.72); color:rgba(255,255,255,.72);
+  font:600 12px/1 "Manrope",sans-serif; cursor:pointer;
+  opacity:0; pointer-events:none; transform:translateY(8px);
+  backdrop-filter:blur(14px);
+  transition:opacity 300ms ease,transform 300ms var(--e-out),color 180ms,border-color 180ms;
+}
+.replay-btn.show { opacity:1; pointer-events:auto; transform:none }
+.replay-btn:hover { border-color:rgba(255,255,255,.4); color:#fff }
+.replay-btn svg  { width:14px; height:14px }
+
+/* ══════════════════════════════════════════════════════════
+   TIMELINE CHÍNH  (tổng: ~4100ms)
+   ─────────────────────────────────────────────────────────
+   0ms .......... màn đen
+   100ms ........ đèn trái nhấp nháy
+   200ms ........ đèn phải nhấp nháy
+   350ms ........ brand lockup xuất hiện (blur→sharp)
+   460ms ........ vòng tròn vẽ
+   510ms ........ SEENEMA trỗi lên từ dưới
+   700ms ........ cánh khẩu độ
+   870ms ........ chấm đỏ bật ra
+   1050ms ....... flare 1
+   1100ms ....... caption trỗi lên
+   1950ms ....... đèn boost (locked)
+   2100ms ....... flare 2 (final lock)
+   2150ms ....... brand lockup fade out
+   2200ms ....... ZOOM bắt đầu (crossfade với lockup)
+   2100ms ....... rèm bắt đầu mở
+   ──── ZOOM: 1800ms (2200→4000ms) ────
+              opacity:1 XUYÊN SUỐT
+              scale(1) → scale(72)
+   3860ms ....... .intro shell bắt đầu fade
+   4160ms ....... .intro hidden, site hiện ra
+══════════════════════════════════════════════════════════ */
+
+/* — đèn — */
+.intro.on .sl {
+  animation:
+    flickL 760ms ease 100ms forwards,
+    aimL  1500ms var(--e-out) 100ms both,
+    boost 650ms ease 1980ms forwards,
+    spotFade 480ms ease 2950ms forwards;
+}
+.intro.on .sr {
+  animation:
+    flickR 790ms ease 200ms forwards,
+    aimR  1500ms var(--e-out) 200ms both,
+    boost 650ms ease 1980ms forwards,
+    spotFade 480ms ease 2950ms forwards;
+}
+.intro.on .s-focus {
+  animation:
+    focusIn 1700ms var(--e-out) 230ms both,
+    focusOut 500ms ease 2650ms forwards;
+}
+.intro.on .l-flare {
+  animation:
+    flare 720ms var(--e-out) 1080ms both,
+    flare 600ms var(--e-out) 2160ms both;
+}
+
+/* — brand lockup — */
+.intro.on .brand-lockup {
+  animation:
+    lockIn  950ms var(--e-out) 350ms forwards,
+    lockOut 280ms ease 2150ms forwards;   /* fade out TRƯỚC khi zoom-word xuất hiện */
+}
+.intro.on .m-ring    { animation:drawRing 720ms var(--e-out) 460ms forwards }
+.intro.on .m-apt     { animation:aptIn 640ms var(--e-out) 700ms forwards }
+.intro.on .m-core    { animation:coreIn 500ms cubic-bezier(.34,1.56,.64,1) 870ms forwards }
+.intro.on .wordmark  {
+  animation:
+    wordUp 880ms var(--e-out) 510ms forwards,
+    wordTight 1200ms var(--e-out) 510ms forwards;
+}
+.intro.on .wordmark::after { animation:sweep 720ms ease 1140ms both }
+.intro.on .b-caption {
+  animation:
+    capIn  600ms var(--e-out) 1100ms forwards,
+    capOut 220ms ease 2100ms forwards;
+}
+
+/* — ZOOM STAGE — */
+.intro.on .zoom-word {
+  animation: netflixZoom 1800ms linear 2200ms forwards;
+  /*
+    Lưu ý: delay 2200ms cho crossfade khớp với lockOut 280ms (bắt đầu 2150ms).
+    Trong 72ms đầu của zoom, opacity 0→1 (crossfade).
+    Sau đó opacity:1 MÃI MÃI — không bao giờ fade trong khi scale.
+  */
+}
+
+/* — rèm — */
+.intro.on .cl { animation:openL 1300ms var(--e-cinema) 2100ms forwards }
+.intro.on .cr { animation:openR 1300ms var(--e-cinema) 2100ms forwards }
+
+/* — skip button — */
+.intro.on .skip-btn {
+  animation:
+    skipIn  350ms ease 480ms forwards,
+    skipOut 220ms ease 2080ms forwards;
+}
+
+/* — INTRO SHELL FADE —
+   Chỉ khi zoom đã đạt scale đủ lớn mới fade shell.
+   Text vẫn opacity:1 lúc này, chỉ container bị fade.
+   Người xem thấy: chữ trắng khổng lồ → mờ dần → site hiện ra. */
+.intro.on { animation:shellFade 300ms ease 3860ms forwards }
+
+
+/* ══════════════════════════════════════════════════════════
+   SKIP NHANH
+══════════════════════════════════════════════════════════ */
+.intro.skip .cl      { animation:quickL 620ms var(--e-cinema) forwards }
+.intro.skip .cr      { animation:quickR 620ms var(--e-cinema) forwards }
+.intro.skip .brand-lockup,
+.intro.skip .sl,.intro.skip .sr,
+.intro.skip .s-focus,.intro.skip .zoom-word,
+.intro.skip .skip-btn { animation:qFade 180ms ease forwards }
+.intro.skip           { animation:shellFade 180ms ease 530ms forwards }
+
+/* ══════════════════════════════════════════════════════════
+   KEYFRAMES — ĐÈN
+══════════════════════════════════════════════════════════ */
+@keyframes flickL {
+  0%  { opacity:0 }
+  7%  { opacity:.54 } 13%{ opacity:.04 }
+  23% { opacity:.84 } 30%{ opacity:.18 }
+  43% { opacity:.97 } 51%{ opacity:.5  }
+  64%,100%{ opacity:.84 }
+}
+@keyframes flickR {
+  0%  { opacity:0 }
+  9%  { opacity:.44 } 16%{ opacity:.05 }
+  27% { opacity:.78 } 34%{ opacity:.22 }
+  47% { opacity:.92 } 57%{ opacity:.56 }
+  70%,100%{ opacity:.84 }
+}
+@keyframes aimL    { from{transform:rotate(-24deg) scale(1.06)} to{transform:rotate(0) scale(1)} }
+@keyframes aimR    { from{transform:rotate(24deg) scale(1.06)}  to{transform:rotate(0) scale(1)} }
+@keyframes boost   {
+  0%  { opacity:.84; filter:brightness(1) }
+  48% { opacity:1;   filter:brightness(1.5) }
+  100%{ opacity:.92; filter:brightness(1.16) }
+}
+@keyframes spotFade { to{opacity:0;filter:brightness(.5)} }
+@keyframes focusIn  {
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.52)}
+  10%{opacity:.4} 16%{opacity:.05}
+  27%{opacity:.8} 35%{opacity:.22}
+  52%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes focusOut { to{opacity:0;transform:translate(-50%,-50%) scale(1.8)} }
+@keyframes flare {
+  0%  {opacity:0;transform:translate(-50%,-50%) scaleX(.05)}
+  36% {opacity:1;transform:translate(-50%,-50%) scaleX(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) scaleX(1.15)}
+}
+
+/* ══════════════════════════════════════════════════════════
+   KEYFRAMES — BRAND LOCKUP
+══════════════════════════════════════════════════════════ */
+@keyframes lockIn  {
+  from{opacity:0;filter:blur(8px);transform:translate3d(0,12px,0) scale(.96)}
+  to  {opacity:1;filter:blur(0);  transform:translate3d(0,0,0)    scale(1)}
+}
+@keyframes lockOut { from{opacity:1} to{opacity:0} }
+@keyframes drawRing{ to{stroke-dashoffset:0} }
+@keyframes aptIn   {
+  from{opacity:0;transform:rotate(-38deg) scale(.62)}
+  to  {opacity:.82;transform:rotate(0) scale(1)}
+}
+@keyframes coreIn  { from{opacity:0;transform:scale(0)} to{opacity:1;transform:scale(1)} }
+@keyframes wordUp  { from{transform:translateY(125%)} to{transform:translateY(0)} }
+@keyframes wordTight {
+  from{letter-spacing:.32em;filter:blur(4px)}
+  to  {letter-spacing:.13em;filter:blur(0)}
+}
+@keyframes sweep {
+  0%  {opacity:0;transform:translateX(-80%)}
+  28% {opacity:.68}
+  100%{opacity:0;transform:translateX(80%)}
+}
+@keyframes capIn  { from{opacity:0;transform:translateY(7px)}  to{opacity:1;transform:none} }
+@keyframes capOut { to{opacity:0;transform:translateY(-3px)} }
+
+/* ══════════════════════════════════════════════════════════
+   KEYFRAME — NETFLIX ZOOM
+
+   Nguyên tắc:
+   • opacity: 1 từ frame 4% đến 100% — KHÔNG BAO GIỜ fade
+   • scale tăng mũ: chậm → đọc được ~ 1.5s, sau đó lao nhanh
+   • .intro { overflow:hidden } clip chữ về đúng viewport
+   • Shell (.intro) mới là thứ duy nhất fade ở cuối
+   • Người dùng thấy: chữ trắng ngập toàn màn → mờ → site
+══════════════════════════════════════════════════════════ */
+@keyframes netflixZoom {
+
+  /* Crossfade vào (72ms) */
+  0%   { opacity:0; transform:translateZ(0) scale(1) }
+  4%   { opacity:1; transform:translateZ(0) scale(1) }
+
+  /* Chậm — còn đọc được "SEENEMA" rõ ràng */
+  11%  { transform:translateZ(0) scale(1.04) }
+  20%  { transform:translateZ(0) scale(1.14) }
+  29%  { transform:translateZ(0) scale(1.34) }
+
+  /* Bắt đầu tăng tốc */
+    45%  { transform:translateZ(0) scale(1.8) }
+  56%  { transform:translateZ(0) scale(2.7) }
+  65%  { transform:translateZ(0) scale(4.4) }
+
+  /* Lao xuyên qua chữ N, nét chữ phủ kín toàn màn hình */
+  73%  { transform:translateZ(0) scale(8) }
+  80%  { transform:translateZ(0) scale(15) }
+  86%  { transform:translateZ(0) scale(28) }
+  91%  { transform:translateZ(0) scale(46) }
+  96%  { transform:translateZ(0) scale(64) }
+  100% { opacity:1; transform:translateZ(0) scale(80) }
+}
+
+/* ══════════════════════════════════════════════════════════
+   KEYFRAMES — RÈM
+══════════════════════════════════════════════════════════ */
+@keyframes openL {
+  0%,7% { filter:brightness(1); transform:translateX(0) scaleX(1) skewX(0) }
+  18%   { transform:translateX(-1.5%) scaleX(.99) skewX(1deg) }
+  58%   { filter:brightness(.62) }
+  100%  { filter:brightness(.3); transform:translateX(-103%) scaleX(.74) skewX(0) }
+}
+@keyframes openR {
+  0%,7% { filter:brightness(1); transform:translateX(0) scaleX(1) skewX(0) }
+  18%   { transform:translateX(1.5%) scaleX(.99) skewX(-1deg) }
+  58%   { filter:brightness(.62) }
+  100%  { filter:brightness(.3); transform:translateX(103%) scaleX(.74) skewX(0) }
+}
+@keyframes quickL { to{filter:brightness(.3);transform:translateX(-103%) scaleX(.77)} }
+@keyframes quickR { to{filter:brightness(.3);transform:translateX(103%) scaleX(.77)} }
+
+/* ══════════════════════════════════════════════════════════
+   KEYFRAMES — KHÁC
+══════════════════════════════════════════════════════════ */
+@keyframes grainDrift {
+  0%  { transform:translate3d(-2%,-3%,0) }
+  25% { transform:translate3d(3%,1%,0) }
+  50% { transform:translate3d(-1%,4%,0) }
+  75% { transform:translate3d(4%,-2%,0) }
+  100%{ transform:translate3d(-2%,-3%,0) }
+}
+@keyframes skipIn    { to{opacity:1} }
+@keyframes skipOut   { to{opacity:0} }
+@keyframes qFade     { to{opacity:0;filter:blur(5px)} }
+@keyframes shellFade { to{opacity:0;visibility:hidden} }
+
+/* ══════════════════════════════════════════════════════════
+   RESPONSIVE
+   .zoom-word luôn khớp size + tracking với .wordmark
+══════════════════════════════════════════════════════════ */
+@media (max-width:760px) {
+  .site-header { min-height:66px }
+  .site-nav    { display:none }
+  .hero        { padding-bottom:54px }
+  .hero-bg::before { top:18%; right:-30%; width:90vw }
+
+  .wordmark,
+  .zoom-word {
+    font-size:clamp(46px,13.6vw,82px);
+    letter-spacing:.075em; text-indent:.075em;
+  }
+  .b-mark    { width:44px; height:44px; margin-bottom:20px }
+  .b-caption { margin-top:18px; font-size:9px; letter-spacing:.2em }
+  .c-face    { background-size:100% 100%,165px 100% }
+
+  @keyframes wordTight {
+    from{letter-spacing:.2em;filter:blur(4px)}
+    to  {letter-spacing:.075em;filter:blur(0)}
+  }
+}
+@media (max-width:460px) {
+  .hero h1 { font-size:50px }
+  .hero p  { margin-top:20px; font-size:14px }
+  .actions { flex-direction:column }
+  .btn-p,.btn-s { width:100% }
+  .replay-btn { right:14px; bottom:14px }
+}
+
+/* ══════════════════════════════════════════════════════════
+   REDUCED MOTION
+══════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion:reduce) {
+  .intro      { display:none }
+  .site       { opacity:1; filter:none; transform:none; transition:none }
+  .replay-btn { display:none }
+}
+</style>
+</head>
+
+<body>
+
+<main class="site" id="site">
+  <header class="site-header">
+    <div class="site-logo">SEE<span>N</span>EMA</div>
+    <nav class="site-nav" aria-label="Điều hướng chính">
+      <a href="#">Phim đang chiếu</a>
+      <a href="#">Lịch chiếu</a>
+      <a href="#">Rạp phim</a>
+      <a href="#">Ưu đãi</a>
+    </nav>
+    <button class="login-btn" type="button">Đăng nhập</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-content">
+      <div class="eyebrow">Khởi chiếu tuần này</div>
+      <h1>Beyond<br>The Frame</h1>
+      <p>Một hành trình vượt khỏi giới hạn của ký ức, nơi mỗi lựa chọn đều có thể thay đổi đoạn kết.</p>
+      <div class="meta" aria-label="Thông tin phim">
+        <span>T16</span><span>142 phút</span><span>Khoa học viễn tưởng</span><span>4.8/5</span>
+      </div>
+      <div class="actions">
+        <a class="btn-p" href="#">Chọn suất chiếu</a>
+        <a class="btn-s" href="#">Xem trailer</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="intro on" id="intro" aria-label="Giới thiệu SEENEMA">
+  <div class="intro-bg"></div>
+
+  <!-- Rèm -->
+  <div class="curtain cl" aria-hidden="true"><div class="c-face"></div><div class="c-edge"></div></div>
+  <div class="curtain cr" aria-hidden="true"><div class="c-face"></div><div class="c-edge"></div></div>
+
+  <!-- Đèn -->
+  <div class="spots" aria-hidden="true">
+    <div class="spot sl"></div>
+    <div class="spot sr"></div>
+    <div class="s-focus"></div>
+    <div class="l-flare"></div>
+  </div>
+
+  <!-- Logo + chữ hiện ra -->
+  <div class="brand-scene">
+    <div class="brand-lockup">
+      <div class="b-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <circle class="m-ring" cx="24" cy="24" r="22"></circle>
+          <g class="m-apt">
+            <path d="M24 11.5 30.6 23H17.4L24 11.5Z"></path>
+            <path d="m34.7 17.8-6.6 11.4-6.6-11.4h13.2Z" transform="rotate(60 24 24)"></path>
+            <path d="m34.7 17.8-6.6 11.4-6.6-11.4h13.2Z" transform="rotate(120 24 24)"></path>
+            <path d="m34.7 17.8-6.6 11.4-6.6-11.4h13.2Z" transform="rotate(180 24 24)"></path>
+            <path d="m34.7 17.8-6.6 11.4-6.6-11.4h13.2Z" transform="rotate(240 24 24)"></path>
+            <path d="m34.7 17.8-6.6 11.4-6.6-11.4h13.2Z" transform="rotate(300 24 24)"></path>
+          </g>
+          <circle class="m-core" cx="24" cy="24" r="3.6"></circle>
+        </svg>
+      </div>
+      <div class="word-win">
+        <h1 class="wordmark">SEENEMA</h1>
+      </div>
+      <p class="b-caption">Câu chuyện bắt đầu khi ánh đèn tắt</p>
+    </div>
+  </div>
+
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Layer zoom độc lập: nằm trên tất cả, không bị cha nào cắt ngoài .intro -->
+  <div class="zoom-stage" aria-hidden="true">
+    <div class="zoom-word">SEENEMA</div>
+  </div>
+
+  <button class="skip-btn" id="skipBtn" type="button">Bỏ qua</button>
+</section>
+
+<button class="replay-btn" id="replayBtn" type="button" aria-label="Xem lại intro">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M4 4v6h6M5.4 15.5A8 8 0 1 0 6 7.5L4 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+  </svg>
+  Xem lại intro
+</button>
+
+<script>
+(() => {
+  const INTRO_MS = 4200;   // khớp shellFade: 3860ms + 300ms
+  const SKIP_MS  = 740;
+
+  /* true: chỉ phát 1 lần mỗi tab. false: luôn phát (tiện khi dev). */
+  const ONCE_PER_SESSION = false;
+  const KEY = "seenema-intro-seen";
+
+  const intro  = document.getElementById("intro");
+  const site   = document.getElementById("site");
+  const skip   = document.getElementById("skipBtn");
+  const replay = document.getElementById("replayBtn");
+  let timer = null;
+
+  function finish(remember = true) {
+    clearTimeout(timer);
+    intro.hidden = true;
+    intro.classList.remove("on", "skip");
+    site.classList.add("show");
+    replay.classList.add("show");
+    document.body.style.overflow = "";
+    if (remember && ONCE_PER_SESSION) sessionStorage.setItem(KEY, "1");
+  }
+
+  function schedule(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(() => finish(), ms);
+  }
+
+  function play() {
+    clearTimeout(timer);
+    intro.hidden = false;
+    intro.classList.remove("on", "skip");
+    site.classList.remove("show");
+    replay.classList.remove("show");
+    document.body.style.overflow = "hidden";
+    void intro.offsetWidth;          // reset để animation chạy lại
+    intro.classList.add("on");
+    schedule(INTRO_MS);
+  }
+
+  function skipIntro() {
+    if (intro.hidden || intro.classList.contains("skip")) return;
+    clearTimeout(timer);
+    intro.classList.remove("on");
+    intro.classList.add("skip");
+    site.classList.add("show");
+    schedule(SKIP_MS);
+  }
+
+  skip.addEventListener("click", skipIntro);
+  replay.addEventListener("click", play);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") skipIntro();
+  });
+
+  intro.addEventListener("animationend", e => {
+    if (e.target === intro && e.animationName === "shellFade") finish();
+  });
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const seen = ONCE_PER_SESSION && sessionStorage.getItem(KEY) === "1";
+
+  if (reduced || seen) {
+    finish(false);
+  } else {
+    document.body.style.overflow = "hidden";
+    schedule(INTRO_MS);
+  }
+})();
+</script>
+</body>
+</html>

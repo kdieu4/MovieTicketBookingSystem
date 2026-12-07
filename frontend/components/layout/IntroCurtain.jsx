@@ -4,10 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import '@/styles/intro.css';
 
 const INTRO_KEY = 'seenema-intro-seen';
+const INTRO_DURATION = 4400;
+const REDUCED_DURATION = 2100;
+const SKIP_DURATION = 400;
 
 export default function IntroCurtain() {
   const [active, setActive] = useState(true);
   const [skipping, setSkipping] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const skipRef = useRef(null);
 
   const finish = useCallback(() => {
@@ -23,17 +27,18 @@ export default function IntroCurtain() {
     try {
       seen = sessionStorage.getItem(INTRO_KEY) === '1';
     } catch {}
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (seen || reducedMotion) finish();
+    setReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (seen) finish();
   }, [finish]);
 
   useEffect(() => {
     if (!active) return;
 
-    const timer = window.setTimeout(finish, skipping ? 400 : 2900);
+    const duration = skipping ? SKIP_DURATION : reducedMotion ? REDUCED_DURATION : INTRO_DURATION;
+    const timer = window.setTimeout(finish, duration);
     return () => window.clearTimeout(timer);
-  }, [active, skipping, finish]);
+  }, [active, skipping, reducedMotion, finish]);
 
   useEffect(() => {
     if (!active) return;
@@ -59,7 +64,7 @@ export default function IntroCurtain() {
   }, [active]);
 
   function handleAnimationEnd(event) {
-    if (event.target === event.currentTarget && event.animationName === 'intro-curtain-out') {
+    if (event.target === event.currentTarget && event.animationName === 'introExit') {
       finish();
     }
   }
@@ -68,35 +73,51 @@ export default function IntroCurtain() {
 
   return (
     <div
-      className={`intro-curtain${skipping ? ' is-skipping' : ''}`}
+      className={`seenema-intro${skipping ? ' is-skipping' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="Giới thiệu Seenema"
       onAnimationEnd={handleAnimationEnd}
     >
-      <button ref={skipRef} type="button" className="intro-skip" onClick={() => setSkipping(true)}>
+      <div className="stage-background" aria-hidden="true" />
+
+      <div className="curtain curtain-left" aria-hidden="true" />
+      <div className="curtain curtain-right" aria-hidden="true" />
+      <div className="curtain-top" aria-hidden="true" />
+
+      <div className="corner-light corner-light-left" aria-hidden="true">
+        <span className="light-beam" />
+        <span className="lamp">
+          <span className="lamp-bulb" />
+        </span>
+        <span className="lamp-base" />
+      </div>
+
+      <div className="corner-light corner-light-right" aria-hidden="true">
+        <span className="light-beam" />
+        <span className="lamp">
+          <span className="lamp-bulb" />
+        </span>
+        <span className="lamp-base" />
+      </div>
+
+      <div className="light-focus" aria-hidden="true" />
+      <div className="seenema-title-wrap" aria-hidden="true">
+        <p className="seenema-title">SEENEMA</p>
+      </div>
+      <div className="title-shine" aria-hidden="true" />
+
+      <div className="film-grain" aria-hidden="true" />
+      <div className="vignette" aria-hidden="true" />
+
+      <button
+        ref={skipRef}
+        type="button"
+        className="seenema-intro-skip"
+        onClick={() => setSkipping(true)}
+      >
         Bỏ qua
       </button>
-
-      <div className="intro-stage">
-        <svg className="intro-mark" viewBox="0 0 48 48" aria-hidden="true">
-          <circle className="intro-mark-ring" cx="24" cy="24" r="21" />
-          <circle className="intro-mark-dot" cx="24" cy="24" r="5.5" />
-        </svg>
-
-        <div className="intro-wordmark-wrap">
-          <p className="intro-wordmark">Seenema</p>
-          <span className="intro-caret" aria-hidden="true" />
-        </div>
-
-        <div className="intro-progress" aria-hidden="true">
-          <span className="intro-progress-fill" />
-        </div>
-
-        <p className="intro-status" role="status">
-          Đang mở màn
-        </p>
-      </div>
     </div>
   );
 }

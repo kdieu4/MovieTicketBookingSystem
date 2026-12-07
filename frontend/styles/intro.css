@@ -1,707 +1,869 @@
-html[data-intro-seen] .intro-curtain {
+/* ==================================================
+   SEENEMA CINEMATIC INTRO
+   Tổng thời lượng: 4.4 giây
+
+   0.00s - 0.35s : màn hình tối, không khí rạp
+   0.35s - 1.45s : hai đèn góc nhấp nháy
+   1.00s - 1.95s : chữ SEENEMA hiện ra
+   1.95s - 4.00s : chữ phóng to liền mạch, rèm mở
+   3.95s - 4.40s : intro mờ dần
+================================================== */
+
+/* Giữ trạng thái "đã xem" trước khi React hydrate để intro không nháy lại. */
+html[data-intro-seen] .seenema-intro {
   display: none;
 }
 
-.intro-curtain {
-  --intro-total: 4500ms;
+/* ==================================================
+   CONTAINER INTRO
+================================================== */
 
-  --intro-ink: #ffffff;
-  --intro-muted: #d9d1d1;
-  --intro-blue: #2997ff;
-  --intro-focus: #0071e3;
-
-  /* Vải nhung: tối ở lòng nếp, sáng ở sống nếp. --intro-fold là bề rộng một nếp gấp chính. */
-  --intro-velvet-abyss: #1a0104;
-  --intro-velvet-deep: #3a050d;
-  --intro-velvet: #7a0f1f;
-  --intro-velvet-light: #a8192f;
-  --intro-velvet-sheen: #cf3850;
-  --intro-gold: 222, 186, 106;
-  --intro-fold: clamp(84px, 11vw, 170px);
-
-  /* Đèn: màu hổ phách ấm, cường độ chùm sáng, độ rộng chùm (nửa góc mở, tính bằng độ). */
-  --intro-lamp: 255, 204, 148;
-  --intro-beam: 0.55;
-
-  --intro-font: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Segoe UI", sans-serif;
-
-  --intro-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --intro-open-ease: cubic-bezier(0.62, 0, 0.18, 1);
-
-  --intro-lamp-at: calc(var(--intro-total) * 0.12);
-  --intro-lamp-dur: calc(var(--intro-total) * 0.2);
-  --intro-lamp-right-at: calc(var(--intro-total) * 0.135);
-  --intro-aim-dur: calc(var(--intro-total) * 0.3);
-  --intro-flare-at: calc(var(--intro-total) * 0.25);
-  --intro-flare-dur: calc(var(--intro-total) * 0.16);
-  --intro-mark-at: calc(var(--intro-total) * 0.2);
-  --intro-ring-dur: calc(var(--intro-total) * 0.22);
-  --intro-dot-at: calc(var(--intro-total) * 0.36);
-  --intro-dot-dur: calc(var(--intro-total) * 0.1);
-  --intro-progress-at: calc(var(--intro-total) * 0.22);
-  --intro-progress-dur: calc(var(--intro-total) * 0.22);
-  --intro-status-at: calc(var(--intro-total) * 0.3);
-  --intro-ui-out-at: calc(var(--intro-total) * 0.42);
-  --intro-ui-out-dur: calc(var(--intro-total) * 0.07);
-  --intro-dim-at: calc(var(--intro-total) * 0.48);
-  --intro-dim-dur: calc(var(--intro-total) * 0.12);
-  --intro-open-at: calc(var(--intro-total) * 0.48);
-  --intro-open-dur: calc(var(--intro-total) * 0.4);
-  --intro-zoom-at: calc(var(--intro-total) * 0.52);
-  --intro-zoom-dur: calc(var(--intro-total) * 0.44);
-  --intro-end-at: calc(var(--intro-total) * 0.97);
-  --intro-end-dur: calc(var(--intro-total) * 0.03);
-
-  /* Hình chùm sáng: một mặt cắt mềm dạng chuông, dùng chung cho cả hai đèn. */
-  --intro-cone:
-    rgba(var(--intro-lamp), 0) 0deg,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.08)) 6deg,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.3)) 13deg,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.7)) 20deg,
-    rgba(var(--intro-lamp), var(--intro-beam)) 26deg,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.7)) 32deg,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.3)) 39deg,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.08)) 46deg,
-    rgba(var(--intro-lamp), 0) 52deg;
-  --intro-glow-stops:
-    rgba(var(--intro-lamp), var(--intro-beam)) 0,
-    rgba(var(--intro-lamp), calc(var(--intro-beam) * 0.5)) 5vmax,
-    rgba(var(--intro-lamp), 0) 26vmax;
-  --intro-falloff-stops: #000 0, rgba(0, 0, 0, 0.78) 30vmax, transparent 92vmax;
-
+.seenema-intro {
   position: fixed;
   inset: 0;
-  z-index: 200;
-  box-sizing: border-box;
+  z-index: 9999;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  padding: 80px 24px;
-  color: var(--intro-ink);
-  contain: layout style paint;
-  -webkit-font-smoothing: antialiased;
-  animation: intro-curtain-end var(--intro-end-dur) linear var(--intro-end-at) forwards;
-}
-
-/* ===== RÈM =====
-   Mỗi cánh nhô ra ngoài mép màn hình 32px để lúc nghiêng không hở góc. Các lớp nền, từ trên xuống:
-   viền vàng ở gấu rèm, bóng đổ dọc (tối ở đầu rèm và sát đất), hạt vải nhung (nhiễu mịn), hai lớp
-   bóng nếp lệch nhịp nhau để vải rủ tự nhiên, nếp gấp chính. */
-.intro-curtain::before,
-.intro-curtain::after {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  width: calc(50% + 34px);
-  content: "";
-  will-change: transform, filter;
-  backface-visibility: hidden;
-  background-image:
-    linear-gradient(0deg, rgba(var(--intro-gold), 0.9) 0, rgba(var(--intro-gold), 0.9) 3px, rgba(var(--intro-gold), 0) 3px),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.16) 11%, rgba(0, 0, 0, 0) 28%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0.5) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.34) calc(var(--intro-fold) * 0.9), rgba(0, 0, 0, 0) calc(var(--intro-fold) * 1.9)),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0, rgba(0, 0, 0, 0) calc(var(--intro-fold) * 0.6), rgba(0, 0, 0, 0.22) calc(var(--intro-fold) * 1.37)),
-    repeating-linear-gradient(
-      90deg,
-      var(--intro-velvet-abyss) 0,
-      var(--intro-velvet-deep) calc(var(--intro-fold) * 0.14),
-      var(--intro-velvet) calc(var(--intro-fold) * 0.3),
-      var(--intro-velvet-light) calc(var(--intro-fold) * 0.46),
-      var(--intro-velvet-sheen) calc(var(--intro-fold) * 0.54),
-      var(--intro-velvet-light) calc(var(--intro-fold) * 0.62),
-      var(--intro-velvet) calc(var(--intro-fold) * 0.78),
-      var(--intro-velvet-deep) calc(var(--intro-fold) * 0.92),
-      var(--intro-velvet-abyss) var(--intro-fold)
-    );
-  background-size: 100% 3px, 100% 100%, 200px 200px, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat, no-repeat, no-repeat;
-  background-position: left bottom, 0 0, 0 0, 0 0, 0 0, 0 0;
-  background-blend-mode: normal, normal, soft-light, normal, normal, normal;
-}
-
-.intro-curtain::before {
-  left: -32px;
-  transform-origin: left center;
-  box-shadow:
-    inset -1px 0 0 rgba(255, 255, 255, 0.1),
-    inset -5px 0 12px rgba(0, 0, 0, 0.6),
-    inset 110px 0 100px -70px rgba(0, 0, 0, 0.6);
-  animation:
-    intro-panel-light var(--intro-total) linear forwards,
-    intro-panel-left var(--intro-open-dur) var(--intro-open-ease) var(--intro-open-at) forwards,
-    intro-panel-gather var(--intro-open-dur) var(--intro-open-ease) var(--intro-open-at) forwards,
-    intro-panel-skew-left var(--intro-open-dur) ease-in-out var(--intro-open-at) forwards,
-    intro-fade-out calc(var(--intro-total) * 0.1) ease-in-out calc(var(--intro-total) * 0.86) forwards;
-}
-
-.intro-curtain::after {
-  right: -32px;
-  transform-origin: right center;
-  box-shadow:
-    inset 1px 0 0 rgba(255, 255, 255, 0.1),
-    inset 5px 0 12px rgba(0, 0, 0, 0.6),
-    inset -110px 0 100px -70px rgba(0, 0, 0, 0.6);
-  animation:
-    intro-panel-light var(--intro-total) linear forwards,
-    intro-panel-right var(--intro-open-dur) var(--intro-open-ease) var(--intro-open-at) forwards,
-    intro-panel-gather var(--intro-open-dur) var(--intro-open-ease) var(--intro-open-at) forwards,
-    intro-panel-skew-right var(--intro-open-dur) ease-in-out var(--intro-open-at) forwards,
-    intro-fade-out calc(var(--intro-total) * 0.1) ease-in-out calc(var(--intro-total) * 0.86) forwards;
-}
-
-.intro-stage {
-  position: relative;
-  top: 2vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   width: 100%;
-  text-align: center;
-  pointer-events: none;
+  height: 100vh;
+  overflow: hidden;
+  background: #020202;
+  isolation: isolate;
+  animation: introExit 0.45s ease 3.95s forwards;
 }
 
-/* Nội dung nằm trên hai chùm đèn (z-index 2) và hai cánh rèm (z-index 1). */
-.intro-mark,
-.intro-wordmark-wrap,
-.intro-progress,
-.intro-status {
-  position: relative;
-  z-index: 3;
-}
-
-/* ===== HAI ĐÈN Ở GÓC DƯỚI =====
-   Mỗi chùm là một hình nón mềm (conic-gradient) toả từ góc màn hình, hướng vào giữa chữ. Hộp của chùm rộng
-   hơn màn hình 50vmax về ba phía để lúc đèn xoay không lộ mép hộp. Góc nghiêng
-   tính bằng atan2 theo khung nhìn nên màn hình ngang hay dọc đều chiếu đúng vào giữa. Quầng sáng
-   sáng nhất ở bóng đèn rồi tắt dần theo khoảng cách (mask). Hoà trộn kiểu hard-light để ánh sáng
-   ăn theo nếp vải: sống nếp sáng lên, lòng nếp vẫn tối. */
-.intro-stage::before,
-.intro-stage::after {
-  position: fixed;
-  inset: -50vmax -50vmax 0;
-  z-index: 2;
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  mix-blend-mode: hard-light;
-  --aim: 55deg;
-  -webkit-mask-image: radial-gradient(circle at var(--lamp-x) 100%, var(--intro-falloff-stops));
-  mask-image: radial-gradient(circle at var(--lamp-x) 100%, var(--intro-falloff-stops));
-  will-change: opacity, transform;
-}
-
-.intro-stage::before {
-  --lamp-x: 50vmax;
-  transform-origin: 50vmax 100%;
-  background:
-    radial-gradient(circle at 50vmax 100%, var(--intro-glow-stops)),
-    conic-gradient(from calc(var(--aim) - 26deg) at 50vmax 100%, var(--intro-cone));
-  animation:
-    intro-lamp-on var(--intro-lamp-dur) ease-in-out var(--intro-lamp-at) forwards,
-    intro-aim-left var(--intro-aim-dur) var(--intro-ease) var(--intro-lamp-at) both,
-    intro-fade-out var(--intro-dim-dur) ease var(--intro-dim-at) forwards;
-}
-
-.intro-stage::after {
-  --lamp-x: calc(100% - 50vmax);
-  transform-origin: calc(100% - 50vmax) 100%;
-  background:
-    radial-gradient(circle at calc(100% - 50vmax) 100%, var(--intro-glow-stops)),
-    conic-gradient(from calc(360deg - var(--aim) - 26deg) at calc(100% - 50vmax) 100%, var(--intro-cone));
-  animation:
-    intro-lamp-on-alt var(--intro-lamp-dur) ease-in-out var(--intro-lamp-right-at) forwards,
-    intro-aim-right var(--intro-aim-dur) var(--intro-ease) var(--intro-lamp-right-at) both,
-    intro-fade-out var(--intro-dim-dur) ease var(--intro-dim-at) forwards;
-}
-
-/* Trình duyệt có atan2 thì đèn tự nhắm đúng giữa chữ theo tỉ lệ màn hình; không có thì dùng góc cố định 55 độ. */
-@supports (rotate: atan2(1px, 1px)) {
-  .intro-stage::before,
-  .intro-stage::after {
-    --aim: atan2(50vw, 52vh);
-  }
-}
-
-.intro-mark {
-  width: 48px;
-  height: 48px;
-  margin-bottom: 22px;
-  opacity: 0;
-  animation:
-    intro-ui-rise calc(var(--intro-total) * 0.12) var(--intro-ease) var(--intro-mark-at) forwards,
-    intro-fade-out var(--intro-ui-out-dur) ease var(--intro-ui-out-at) forwards;
-}
-
-.intro-mark-ring {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.9);
-  stroke-width: 1.25;
-  stroke-linecap: round;
-  stroke-dasharray: 132;
-  stroke-dashoffset: 132;
-  animation: intro-ring-draw var(--intro-ring-dur) var(--intro-ease) var(--intro-mark-at) forwards;
-}
-
-.intro-mark-dot {
-  fill: var(--intro-blue);
-  transform-origin: 24px 24px;
-  transform: scale(0);
-  animation: intro-dot-in var(--intro-dot-dur) cubic-bezier(0.34, 1.56, 0.64, 1) var(--intro-dot-at) forwards;
-}
-
-/* ===== CHỮ SEENEMA =====
-   Hiện ra theo nhịp bật đèn, rồi zoom về phía người xem quanh chữ n ở giữa từ. */
-.intro-wordmark-wrap {
-  display: inline-block;
-  font-size: clamp(3.5rem, 11vw, 8rem);
-  transform-origin: 47% 70%;
-  animation:
-    intro-wordmark-zoom var(--intro-zoom-dur) linear var(--intro-zoom-at) forwards,
-    intro-fade-out calc(var(--intro-zoom-dur) * 0.26) ease-in calc(var(--intro-zoom-at) + var(--intro-zoom-dur) * 0.74) forwards;
-}
-
-.intro-wordmark {
-  margin: 0;
-  color: var(--intro-ink);
-  font-family: var(--intro-font);
-  font-size: inherit;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  opacity: 0;
-  animation: intro-lamp-on var(--intro-lamp-dur) ease-in-out var(--intro-lamp-at) forwards;
-}
-
-/* Quầng sáng đọng lại sau lưng chữ (nơi hai chùm đèn giao nhau) và vệt sáng ngang như ống kính
-   anamorphic loé lên đúng lúc hai đèn khoá vào chữ. */
-.intro-caret {
+/* Nền sân khấu tối phía sau rèm */
+.stage-background {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  animation:
-    intro-lamp-on var(--intro-lamp-dur) ease-in-out var(--intro-lamp-at) forwards,
-    intro-fade-out var(--intro-dim-dur) ease var(--intro-dim-at) forwards;
+  z-index: 0;
+  background:
+    radial-gradient(
+      ellipse at center,
+      rgba(122, 5, 20, 0.32) 0%,
+      rgba(20, 2, 5, 0.18) 38%,
+      transparent 70%
+    ),
+    linear-gradient(to bottom, #090909, #020202 75%);
 }
 
-.intro-caret::before {
+.stage-background::before {
+  content: "";
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  width: min(70vw, 900px);
+  height: min(70vw, 900px);
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    rgba(175, 10, 26, 0.17),
+    transparent 68%
+  );
+  transform: translateX(-50%);
+  will-change: transform;
+  animation: stageGlow 1.6s ease 1.05s forwards;
+}
+
+/* Hạt phim nhẹ: đứng yên để không phải vẽ lại toàn màn hình 4 lần/giây */
+.film-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  opacity: 0.08;
+  pointer-events: none;
+  background-image:
+    repeating-radial-gradient(
+      circle at 30% 40%,
+      rgba(255, 255, 255, 0.45) 0 1px,
+      transparent 1px 5px
+    );
+  background-size: 9px 11px;
+}
+
+/* Tối viền như màn hình rạp */
+.vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 110px rgba(0, 0, 0, 0.78),
+    inset 0 0 260px rgba(0, 0, 0, 0.55);
+}
+
+/* ==================================================
+   RÈM SÂN KHẤU
+================================================== */
+
+.curtain {
+  position: absolute;
+  top: 0;
+  z-index: 4;
+  width: 52%;
+  height: 108%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  will-change: transform;
+
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.65) 0%,
+      transparent 8%,
+      rgba(255, 72, 87, 0.13) 17%,
+      rgba(0, 0, 0, 0.52) 29%,
+      rgba(255, 63, 80, 0.16) 42%,
+      rgba(0, 0, 0, 0.62) 55%,
+      rgba(255, 63, 80, 0.12) 68%,
+      rgba(0, 0, 0, 0.58) 82%,
+      rgba(255, 80, 95, 0.1) 92%,
+      rgba(0, 0, 0, 0.72) 100%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #190004 0,
+      #450711 22px,
+      #76111f 43px,
+      #3b050d 65px,
+      #130003 86px
+    );
+
+  box-shadow:
+    inset 0 0 90px rgba(0, 0, 0, 0.78),
+    0 0 40px rgba(0, 0, 0, 0.85);
+}
+
+/* Nếp vải trên rèm */
+.curtain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.75;
+  background:
+    repeating-linear-gradient(
+      93deg,
+      transparent 0 7%,
+      rgba(255, 120, 130, 0.09) 9%,
+      rgba(0, 0, 0, 0.34) 13%,
+      transparent 18%
+    );
+  will-change: transform;
+  animation: curtainFabric 2s ease-in-out 1.95s forwards;
+}
+
+/* Bóng dày ở mép trong của rèm */
+.curtain::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 34px;
+  height: 100%;
+  filter: blur(4px);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 72, 88, 0.18),
+    rgba(0, 0, 0, 0.7)
+  );
+}
+
+.curtain-left {
+  left: -1%;
+  border-radius: 0 2% 9% 0;
+  transform-origin: left center;
+  animation: curtainOpenLeft 2s cubic-bezier(0.6, 0.02, 0.26, 1) 1.95s forwards;
+}
+
+.curtain-right {
+  right: -1%;
+  border-radius: 2% 0 0 9%;
+  transform-origin: right center;
+  animation: curtainOpenRight 2s cubic-bezier(0.6, 0.02, 0.26, 1) 1.95s forwards;
+}
+
+.curtain-left::after {
+  right: 0;
+}
+
+.curtain-right::after {
+  left: 0;
+  transform: scaleX(-1);
+}
+
+/* Rèm ngang phía trên */
+.curtain-top {
+  position: absolute;
+  top: -2px;
+  left: -2%;
+  z-index: 10;
+  width: 104%;
+  height: clamp(54px, 10vh, 108px);
+  transform-origin: top center;
+  background:
+    radial-gradient(
+      ellipse at 10% 0%,
+      #76111e 0 42%,
+      transparent 44%
+    ) 0 0 / 20% 100% repeat-x,
+    linear-gradient(to bottom, #5f0a16, #1c0005 84%);
+  filter: drop-shadow(0 16px 15px rgba(0, 0, 0, 0.75));
+  animation: topCurtainLift 1.6s ease 2.2s forwards;
+}
+
+.curtain-top::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 25%;
+  opacity: 0.45;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 75, 90, 0.15),
+    rgba(0, 0, 0, 0.5)
+  );
+}
+
+/* ==================================================
+   HAI ĐÈN GÓC CHIẾU THẲNG VÀO CHỮ
+================================================== */
+
+.corner-light {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.light-beam {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  mix-blend-mode: screen;
+  filter: blur(5px);
+  will-change: opacity;
+}
+
+.light-beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Đèn trái: đỉnh ở góc trái dưới, chiếu vào tâm chữ */
+.corner-light-left .light-beam::before {
+  clip-path: polygon(5.8% 92.8%, 53% 23%, 77% 47%, 8.2% 95.2%);
+  background: radial-gradient(
+    circle farthest-corner at 7% 94%,
+    rgba(255, 246, 215, 0.95) 0%,
+    rgba(255, 232, 175, 0.55) 22%,
+    rgba(255, 226, 160, 0.3) 45%,
+    rgba(255, 220, 150, 0.08) 65%,
+    transparent 80%
+  );
+}
+
+/* Đèn phải: đối xứng với đèn trái */
+.corner-light-right .light-beam::before {
+  clip-path: polygon(94.2% 92.8%, 47% 23%, 23% 47%, 91.8% 95.2%);
+  background: radial-gradient(
+    circle farthest-corner at 93% 94%,
+    rgba(255, 246, 215, 0.95) 0%,
+    rgba(255, 232, 175, 0.55) 22%,
+    rgba(255, 226, 160, 0.3) 45%,
+    rgba(255, 220, 150, 0.08) 65%,
+    transparent 80%
+  );
+}
+
+.corner-light-left .light-beam {
+  animation: leftBeamFlicker 1s linear 0.35s forwards;
+}
+
+.corner-light-right .light-beam {
+  animation: rightBeamFlicker 1.05s linear 0.45s forwards;
+}
+
+/* Điểm sáng nơi hai chùm đèn gặp nhau */
+.light-focus {
   position: absolute;
   top: 50%;
-  left: -25%;
-  width: 150%;
-  height: 2.6em;
-  margin-top: -1.3em;
-  content: "";
+  left: 50%;
+  z-index: 5;
+  width: min(60vw, 820px);
+  height: min(30vw, 380px);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--intro-lamp), 0.26), rgba(var(--intro-lamp), 0.08) 55%, rgba(var(--intro-lamp), 0));
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse,
+    rgba(255, 245, 211, 0.42) 0%,
+    rgba(255, 228, 170, 0.14) 40%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%) scale(0.55);
+  animation: focusLight 0.9s ease 0.95s forwards;
 }
 
-.intro-caret::after {
+/* Đầu đèn */
+.lamp {
   position: absolute;
-  top: 58%;
-  left: -45%;
-  width: 190%;
-  height: 2px;
-  margin-top: -1px;
+  bottom: 6%;
+  z-index: 7;
+  width: clamp(46px, 5.5vw, 78px);
+  height: clamp(30px, 3.6vw, 50px);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 48% 48% 28% 28%;
+  background:
+    linear-gradient(
+      to bottom,
+      #343434,
+      #111111 52%,
+      #030303
+    );
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.9),
+    inset 0 2px 3px rgba(255, 255, 255, 0.15);
+}
+
+.corner-light-left .lamp {
+  left: 7%;
+  transform: translate(-50%, 50%) rotate(50deg);
+}
+
+.corner-light-right .lamp {
+  left: 93%;
+  transform: translate(-50%, 50%) rotate(-50deg);
+}
+
+/* Bóng đèn */
+.lamp-bulb {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 69%;
+  height: 55%;
+  border-radius: 50%;
+  opacity: 0.12;
+  background: #fff4ce;
+  transform: translateX(-50%);
+  box-shadow:
+    0 0 8px rgba(255, 239, 196, 0.8),
+    0 0 24px rgba(255, 222, 145, 0.65);
+}
+
+.corner-light-left .lamp-bulb {
+  animation: leftBulbFlicker 1s linear 0.35s forwards;
+}
+
+.corner-light-right .lamp-bulb {
+  animation: rightBulbFlicker 1.05s linear 0.45s forwards;
+}
+
+/* Chân đèn */
+.lamp-base {
+  position: absolute;
+  bottom: 2%;
+  z-index: 6;
+  width: 48px;
+  height: 8px;
+  border-radius: 50%;
+  background: #030303;
+  transform: translateX(-50%);
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.8);
+}
+
+.lamp-base::before {
   content: "";
-  opacity: 0;
-  background: linear-gradient(90deg, rgba(120, 190, 255, 0) 0%, rgba(150, 205, 255, 0.7) 50%, rgba(120, 190, 255, 0) 100%);
-  animation: intro-flare var(--intro-flare-dur) var(--intro-ease) var(--intro-flare-at) forwards;
-}
-
-.intro-progress {
-  width: min(220px, 60vw);
-  height: 2px;
-  margin-top: 30px;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.18);
-  opacity: 0;
-  animation:
-    intro-ui-rise calc(var(--intro-total) * 0.1) var(--intro-ease) var(--intro-progress-at) forwards,
-    intro-fade-out var(--intro-ui-out-dur) ease var(--intro-ui-out-at) forwards;
-}
-
-.intro-progress-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--intro-ink);
-  transform: scaleX(0);
-  transform-origin: left center;
-  animation: intro-progress-fill var(--intro-progress-dur) cubic-bezier(0.4, 0, 0.2, 1) var(--intro-progress-at) forwards;
-}
-
-.intro-status {
-  margin: 20px 0 0;
-  color: var(--intro-muted);
-  font-family: var(--intro-font);
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: -0.224px;
-  line-height: 1.43;
-  opacity: 0;
-  animation:
-    intro-ui-rise calc(var(--intro-total) * 0.1) var(--intro-ease) var(--intro-status-at) forwards,
-    intro-fade-out var(--intro-ui-out-dur) ease var(--intro-ui-out-at) forwards;
-}
-
-.intro-skip {
   position: absolute;
-  top: max(16px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 9999px;
-  background: rgba(12, 4, 6, 0.42);
-  color: var(--intro-muted);
-  font-family: var(--intro-font);
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: -0.224px;
-  cursor: pointer;
+  bottom: 4px;
+  left: 50%;
+  width: 10px;
+  height: 4vh;
+  background: linear-gradient(to right, #0b0b0b, #262626, #0b0b0b);
+  transform: translateX(-50%);
+}
+
+.corner-light-left .lamp-base {
+  left: 7%;
+}
+
+.corner-light-right .lamp-base {
+  left: 93%;
+}
+
+/* ==================================================
+   CHỮ SEENEMA
+================================================== */
+
+/* Bọc chữ để phóng to trên layer riêng, filter nặng không phải vẽ lại ở scale lớn */
+.seenema-title-wrap {
+  position: relative;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform;
+  animation: titleZoom 2.05s cubic-bezier(0.5, 0, 0.78, 0.42) 1.95s forwards;
+}
+
+.seenema-title {
+  position: relative;
+  z-index: 7;
+  margin: 0;
+  padding-left: 0.105em;
   opacity: 0;
-  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 140ms var(--intro-ease);
+  color: transparent;
+  white-space: nowrap;
+  text-align: center;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(3.3rem, 11vw, 9.6rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.105em;
+
+  background:
+    linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #fff2e1 27%,
+      #f26a74 51%,
+      #d51020 72%,
+      #68000a 100%
+    );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  filter:
+    drop-shadow(0 0 8px rgba(255, 255, 255, 0.32))
+    drop-shadow(0 0 22px rgba(255, 206, 151, 0.23))
+    drop-shadow(0 0 38px rgba(218, 13, 31, 0.48))
+    drop-shadow(0 15px 22px rgba(0, 0, 0, 0.95));
+
+  transform: scale(0.78);
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: opacity;
+
   animation:
-    intro-fade-in calc(var(--intro-total) * 0.1) ease var(--intro-mark-at) forwards,
-    intro-fade-out var(--intro-ui-out-dur) ease var(--intro-ui-out-at) forwards;
+    titleReveal 0.95s cubic-bezier(0.2, 0.75, 0.3, 1) 1s forwards,
+    titleFadeOut 2.05s linear 1.95s forwards;
 }
 
-.intro-skip:hover {
-  color: var(--intro-ink);
-  background: rgba(24, 8, 12, 0.62);
-  border-color: rgba(255, 255, 255, 0.55);
+/* Đường sáng quét qua chữ */
+.title-shine {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 8;
+  width: min(76vw, 980px);
+  height: clamp(80px, 15vw, 190px);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 15%,
+    #000 85%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 15%,
+    #000 85%,
+    transparent
+  );
+  animation: shineContainer 0.95s ease 1.1s forwards;
 }
 
-.intro-skip:active {
-  transform: scale(0.95);
+.title-shine::before {
+  content: "";
+  position: absolute;
+  top: -35%;
+  left: -30%;
+  width: 13%;
+  height: 170%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.52),
+    transparent
+  );
+  filter: blur(5px);
+  transform: skewX(-17deg);
+  animation: shineMove 0.9s ease 1.15s forwards;
 }
 
-.intro-skip:focus-visible {
-  outline: 2px solid var(--intro-focus);
+/* ==================================================
+   NÚT BỎ QUA
+================================================== */
+
+.seenema-intro-skip {
+  position: absolute;
+  top: clamp(16px, 3vh, 32px);
+  right: clamp(16px, 3vw, 32px);
+  z-index: 30;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.35);
+  font-family: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.seenema-intro-skip:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(200, 15, 30, 0.55);
+}
+
+.seenema-intro-skip:focus-visible {
+  outline: 2px solid #ffffff;
   outline-offset: 3px;
 }
 
-/* Bấm "Bỏ qua": rèm kéo ra ngay trong khoảng 0,4 giây. Dùng keyframes riêng để animation chạy lại từ đầu. */
-.intro-curtain.is-skipping {
-  pointer-events: none;
-  animation: intro-curtain-end-quick 80ms linear 380ms forwards;
+/* Bấm bỏ qua thì tắt intro ngay thay vì chờ hết 4.4 giây */
+.seenema-intro.is-skipping {
+  animation: introExit 0.3s ease forwards;
 }
 
-.intro-curtain.is-skipping::before {
-  filter: brightness(0.34);
-  animation:
-    intro-panel-left-quick 380ms var(--intro-open-ease) 0ms forwards,
-    intro-panel-gather-quick 380ms var(--intro-open-ease) 0ms forwards,
-    intro-fade-out-quick 120ms ease-in 340ms forwards;
+/* ==================================================
+   KEYFRAMES
+================================================== */
+
+/* Đèn trái nhấp nháy rồi sáng ổn định */
+@keyframes leftBeamFlicker {
+  0%   { opacity: 0; }
+  10%  { opacity: 0.65; }
+  18%  { opacity: 0.08; }
+  31%  { opacity: 0.85; }
+  39%  { opacity: 0.15; }
+  52%  { opacity: 0.55; }
+  61%  { opacity: 0.18; }
+  74%  { opacity: 0.95; }
+  100% { opacity: 0.85; }
 }
 
-.intro-curtain.is-skipping::after {
-  filter: brightness(0.34);
-  animation:
-    intro-panel-right-quick 380ms var(--intro-open-ease) 0ms forwards,
-    intro-panel-gather-quick 380ms var(--intro-open-ease) 0ms forwards,
-    intro-fade-out-quick 120ms ease-in 340ms forwards;
+/* Đèn phải nhấp nháy lệch nhịp */
+@keyframes rightBeamFlicker {
+  0%   { opacity: 0; }
+  12%  { opacity: 0.72; }
+  21%  { opacity: 0.06; }
+  35%  { opacity: 0.8; }
+  44%  { opacity: 0.14; }
+  57%  { opacity: 0.62; }
+  66%  { opacity: 0.12; }
+  79%  { opacity: 0.95; }
+  100% { opacity: 0.85; }
 }
 
-.intro-curtain.is-skipping .intro-stage::before,
-.intro-curtain.is-skipping .intro-stage::after,
-.intro-curtain.is-skipping .intro-mark,
-.intro-curtain.is-skipping .intro-wordmark-wrap,
-.intro-curtain.is-skipping .intro-progress,
-.intro-curtain.is-skipping .intro-status,
-.intro-curtain.is-skipping .intro-skip {
-  animation: intro-fade-out-quick 180ms ease-out 0ms forwards;
-}
+/* Bóng đèn trái nhấp nháy */
+@keyframes leftBulbFlicker {
+  0%, 18%, 39%, 61% {
+    opacity: 0.08;
+    box-shadow: 0 0 4px rgba(255, 239, 196, 0.35);
+  }
 
-/* ===== KEYFRAMES ===== */
-@keyframes intro-fade-in {
-  to {
+  10%, 31%, 52%, 74%, 100% {
     opacity: 1;
+    box-shadow:
+      0 0 9px rgba(255, 249, 225, 1),
+      0 0 28px rgba(255, 226, 153, 0.9),
+      0 0 55px rgba(255, 211, 115, 0.55);
   }
 }
 
-@keyframes intro-fade-out {
-  to {
-    opacity: 0;
+/* Bóng đèn phải nhấp nháy */
+@keyframes rightBulbFlicker {
+  0%, 21%, 44%, 66% {
+    opacity: 0.08;
+    box-shadow: 0 0 4px rgba(255, 239, 196, 0.35);
   }
-}
 
-@keyframes intro-fade-out-quick {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes intro-ui-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
+  12%, 35%, 57%, 79%, 100% {
     opacity: 1;
-    transform: translateY(0);
+    box-shadow:
+      0 0 9px rgba(255, 249, 225, 1),
+      0 0 28px rgba(255, 226, 153, 0.9),
+      0 0 55px rgba(255, 211, 115, 0.55);
   }
 }
 
-/* Đèn bật: bóng đèn nóng dần, nhấp nháy hai nhịp rồi sáng hẳn. Đèn phải lệch nhịp một chút. */
-@keyframes intro-lamp-on {
+/* Vùng sáng hội tụ ở chữ */
+@keyframes focusLight {
   0% {
     opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
   }
-  7% {
-    opacity: 0.6;
-  }
-  12% {
-    opacity: 0.05;
-  }
-  20% {
-    opacity: 0.92;
-  }
-  27% {
-    opacity: 0.25;
-  }
-  38% {
-    opacity: 1;
-  }
+
   100% {
     opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 }
 
-@keyframes intro-lamp-on-alt {
+/* Ánh đỏ nhẹ phía sau sân khấu */
+@keyframes stageGlow {
   0% {
     opacity: 0;
+    transform: translateX(-50%) scale(0.7);
   }
-  9% {
-    opacity: 0.5;
-  }
-  15% {
-    opacity: 0.1;
-  }
-  24% {
-    opacity: 0.85;
-  }
-  31% {
-    opacity: 0.4;
-  }
-  42% {
-    opacity: 1;
-  }
+
   100% {
     opacity: 1;
+    transform: translateX(-50%) scale(1);
   }
 }
 
-/* Đèn quét từ thấp lên rồi khoá vào chữ. */
-@keyframes intro-aim-left {
-  from {
-    rotate: 12deg;
-  }
-  to {
-    rotate: 0deg;
-  }
-}
-
-@keyframes intro-aim-right {
-  from {
-    rotate: -12deg;
-  }
-  to {
-    rotate: 0deg;
-  }
-}
-
-@keyframes intro-flare {
+/* Rèm trái mở mượt và có cảm giác vải bị kéo */
+@keyframes curtainOpenLeft {
   0% {
-    opacity: 0;
-    transform: scaleX(0.15);
+    transform: translateX(0) scaleX(1) skewY(0deg);
   }
-  35% {
-    opacity: 1;
-    transform: scaleX(1);
+
+  18% {
+    transform: translateX(-4%) scaleX(0.98) skewY(1.1deg);
   }
+
+  58% {
+    transform: translateX(-58%) scaleX(0.83) skewY(-0.9deg);
+  }
+
+  82% {
+    transform: translateX(-84%) scaleX(0.72) skewY(0.4deg);
+  }
+
   100% {
-    opacity: 0;
-    transform: scaleX(1.2);
+    transform: translateX(-91%) scaleX(0.67) skewY(0deg);
   }
 }
 
-@keyframes intro-ring-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes intro-dot-in {
-  from {
-    transform: scale(0);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
-@keyframes intro-progress-fill {
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* Zoom: các mốc scale tăng theo cấp số nhân (ln scale ~ t^1.4) nên mắt thấy tốc độ zoom đều;
-   đầu chậm để chữ nằm yên lúc rèm bắt đầu mở, cuối nhanh để các nét chữ lao qua màn hình. */
-@keyframes intro-wordmark-zoom {
+/* Rèm phải mở mượt và đối xứng với rèm trái */
+@keyframes curtainOpenRight {
   0% {
-    transform: scale(1);
+    transform: translateX(0) scaleX(1) skewY(0deg);
   }
-  10% {
-    transform: scale(1.19);
+
+  18% {
+    transform: translateX(4%) scaleX(0.98) skewY(-1.1deg);
   }
-  20% {
-    transform: scale(1.58);
+
+  58% {
+    transform: translateX(58%) scaleX(0.83) skewY(0.9deg);
   }
-  30% {
-    transform: scale(2.25);
+
+  82% {
+    transform: translateX(84%) scaleX(0.72) skewY(-0.4deg);
   }
-  40% {
-    transform: scale(3.37);
+
+  100% {
+    transform: translateX(91%) scaleX(0.67) skewY(0deg);
   }
-  50% {
-    transform: scale(5.26);
+}
+
+/* Nếp vải rung nhẹ khi rèm bị kéo */
+@keyframes curtainFabric {
+  0% {
+    transform: translateX(0) scaleX(1);
   }
+
+  45% {
+    transform: translateX(-1.5%) scaleX(1.08);
+  }
+
+  75% {
+    transform: translateX(1%) scaleX(0.95);
+  }
+
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+/* Rèm ngang phía trên nâng nhẹ */
+@keyframes topCurtainLift {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+
   60% {
-    transform: scale(8.5);
+    transform: translateY(-22%) scaleY(0.86);
   }
-  70% {
-    transform: scale(14.3);
-  }
-  80% {
-    transform: scale(24.7);
-  }
-  90% {
-    transform: scale(43.8);
-  }
+
   100% {
-    transform: scale(80);
+    transform: translateY(-68%) scaleY(0.72);
   }
 }
 
-/* Độ sáng nền của rèm theo cả timeline: gần như đen lúc đầu, sáng lên khi đèn bật, tối dần khi rèm dồn lại. */
-@keyframes intro-panel-light {
+/* Chữ hiện ra, kết thúc đúng scale(1). Không animate letter-spacing để tránh reflow. */
+@keyframes titleReveal {
   0% {
-    filter: brightness(0.16);
+    opacity: 0;
+    transform: scale(0.78);
   }
-  12% {
-    filter: brightness(0.16);
+
+  55% {
+    opacity: 0.8;
   }
-  34% {
-    filter: brightness(0.44);
-  }
-  48% {
-    filter: brightness(0.44);
-  }
-  86% {
-    filter: brightness(0.34);
-  }
+
   100% {
-    filter: brightness(0.34);
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-/* Mở rèm: mỗi cánh co ngang về phía mép màn hình còn 34% bề rộng (nếp vải dồn lại thành búi rèm ở hai bên
-   như rèm sân khấu thật), dịch nhẹ ra ngoài và nghiêng chút ít (mép trên đi trước mép dưới) như bị kéo từ
-   thanh ray. Hai búi rèm mờ đi cùng lúc với chữ ở cuối. */
-@keyframes intro-panel-left {
+/* Chữ phóng to liền mạch, chỉ có 2 mốc để không bị khựng */
+@keyframes titleZoom {
+  from {
+    transform: scale(1);
+  }
+
   to {
-    translate: -4.6% 0;
+    transform: scale(9);
   }
 }
 
-@keyframes intro-panel-right {
-  to {
-    translate: 4.6% 0;
+/* Chữ mờ dần ở cuối, chạy song song với zoom. Chỉ đổi opacity để không repaint filter. */
+@keyframes titleFadeOut {
+  0%, 62% {
+    opacity: 1;
   }
-}
 
-@keyframes intro-panel-gather {
-  0%,
-  4% {
-    scale: 1 1;
-  }
   100% {
-    scale: 0.34 1;
+    opacity: 0;
   }
 }
 
-@keyframes intro-panel-skew-left {
+/* Container của vệt sáng chữ */
+@keyframes shineContainer {
   0% {
-    transform: skewX(0deg);
+    opacity: 0;
   }
-  40% {
-    transform: skewX(1.4deg);
+
+  20% {
+    opacity: 1;
   }
+
+  85% {
+    opacity: 0.7;
+  }
+
   100% {
-    transform: skewX(0deg);
+    opacity: 0;
   }
 }
 
-@keyframes intro-panel-skew-right {
+/* Vệt sáng chạy ngang qua chữ */
+@keyframes shineMove {
+  from {
+    left: -30%;
+  }
+
+  to {
+    left: 120%;
+  }
+}
+
+/* Hạt phim chuyển động nhẹ */
+
+/* Intro mờ đi ở cuối */
+@keyframes introExit {
   0% {
-    transform: skewX(0deg);
+    opacity: 1;
+    visibility: visible;
   }
-  40% {
-    transform: skewX(-1.4deg);
-  }
+
   100% {
-    transform: skewX(0deg);
-  }
-}
-
-@keyframes intro-panel-left-quick {
-  to {
-    translate: -4.6% 0;
-  }
-}
-
-@keyframes intro-panel-right-quick {
-  to {
-    translate: 4.6% 0;
-  }
-}
-
-@keyframes intro-panel-gather-quick {
-  to {
-    scale: 0.34 1;
-  }
-}
-
-@keyframes intro-curtain-end {
-  to {
     opacity: 0;
     visibility: hidden;
+    pointer-events: none;
   }
 }
 
-@keyframes intro-curtain-end-quick {
-  to {
-    opacity: 0;
-    visibility: hidden;
+/* ==================================================
+   RESPONSIVE
+================================================== */
+
+@media (max-width: 768px) {
+  .seenema-title {
+    font-size: clamp(2.7rem, 14vw, 5.3rem);
+    letter-spacing: 0.075em;
+    padding-left: 0.075em;
+  }
+
+  .light-focus {
+    width: 90vw;
+    height: 48vw;
+  }
+
+  .curtain {
+    width: 53%;
   }
 }
 
+@media (max-width: 480px) {
+  .seenema-title {
+    font-size: clamp(2.25rem, 14vw, 3.8rem);
+    letter-spacing: 0.06em;
+    padding-left: 0.06em;
+  }
+
+  .lamp-base {
+    width: 36px;
+  }
+
+  .curtain-top {
+    height: 58px;
+  }
+}
+
+/* Giảm animation nếu người dùng bật reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .intro-curtain {
-    display: none;
+  .seenema-intro {
+    animation: introExit 0.25s ease 1.7s forwards;
+  }
+
+  .curtain-left {
+    animation: curtainOpenLeft 0.75s ease 0.85s forwards;
+  }
+
+  .curtain-right {
+    animation: curtainOpenRight 0.75s ease 0.85s forwards;
+  }
+
+  .curtain-top {
+    animation: topCurtainLift 0.7s ease 0.95s forwards;
+  }
+
+  .corner-light-left .light-beam,
+  .corner-light-right .light-beam {
+    animation-duration: 0.45s;
+    animation-delay: 0.15s;
+  }
+
+  .seenema-title-wrap {
+    animation: titleZoom 0.75s ease-in 0.75s forwards;
+  }
+
+  .seenema-title {
+    animation:
+      titleReveal 0.45s ease 0.3s forwards,
+      titleFadeOut 0.75s linear 0.75s forwards;
   }
 }
