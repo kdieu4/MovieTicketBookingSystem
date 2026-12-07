@@ -1,7 +1,9 @@
 import { cache } from 'react';
 import { mapCinema, mapMovie } from './movieApi';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api';
+// Server-side fetch chay trong container nen phai doc URL noi bo luc runtime;
+// bien NEXT_PUBLIC_* bi dong bang luc build (dung cho trinh duyet).
+const API_BASE_URL = `${process.env.MOVIE_SERVICE_URL || 'http://localhost:8080'}/api`;
 const REVALIDATE_SECONDS = 60;
 
 async function fetchJson(path) {

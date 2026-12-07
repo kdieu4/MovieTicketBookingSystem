@@ -2,7 +2,8 @@ import CinemasPage from './CinemasPageClient';
 import { CINEMA_PAGE_SIZE } from '@/services/movieApi';
 import { getCinemaPage, getCities } from '@/services/movieApi.server';
 
-export const revalidate = 60;
+// Render mỗi request: dữ liệu rạp lấy từ backend trong Docker network lúc chạy.
+export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const [cinemaPage, cities] = await Promise.all([

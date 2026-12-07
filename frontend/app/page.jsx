@@ -1,9 +1,9 @@
 import HomePageClient from './HomePageClient';
 import { getMoviePage, getMovieTitles } from '@/services/movieApi.server';
 
-// Dữ liệu phim đổi chậm: render sẵn trang phim đầu tiên ở server và làm mới mỗi
-// phút. Danh sách phim đầy đủ do MoviesSection tự tải theo trang ở client.
-export const revalidate = 60;
+// Trang chủ phụ thuộc backend; render mỗi request để container mới khởi động
+// không dùng bản prerender lúc build (khi backend chưa chạy).
+export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const [showingPage, movieTitles] = await Promise.all([
