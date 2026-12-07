@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { Accordion, AccordionItem } from '@/components/fabricui/accordion';
 
 const FAQS = [
   {
@@ -95,30 +95,7 @@ const FAQS = [
   },
 ];
 
-function PlusIcon({ open }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`ml-4 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ease-out motion-reduce:transition-none ${
-        open
-          ? 'rotate-45 border-[var(--color-brand-primary)] bg-[var(--color-brand-fill)] text-[var(--color-brand-on-primary)]'
-          : 'rotate-0 border-[var(--color-border-separator)] text-[var(--color-text-tertiary)] group-hover:border-[var(--color-brand-primary)] group-hover:text-[var(--color-brand-primary)]'
-      }`}
-    >
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-        <path d="M6 1.5v9M1.5 6h9" />
-      </svg>
-    </span>
-  );
-}
-
 export default function FAQPage() {
-  const [openId, setOpenId] = useState(null);
-
-  function toggleQuestion(id) {
-    setOpenId(openId === id ? null : id);
-  }
-
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] transition-colors duration-200">
       <Header />
@@ -133,55 +110,13 @@ export default function FAQPage() {
               <h2 className="text-lg font-semibold tracking-tight text-[var(--color-brand-primary)]">
                 {group.category}
               </h2>
-              <div className="mt-4 divide-y divide-[var(--color-border-separator)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] shadow-[var(--shadow-low)]">
-                {group.questions.map((item, idx) => {
-                  const id = `${group.category}-${idx}`;
-                  const isOpen = openId === id;
-                  const panelId = `faq-panel-${group.category}-${idx}`.replace(/\s+/g, '-');
-
-                  return (
-                    <div
-                      key={id}
-                      className={`transition-colors duration-300 motion-reduce:transition-none ${
-                        isOpen
-                          ? 'bg-[color-mix(in_srgb,var(--color-brand-primary)_8%,var(--color-bg-tertiary))]'
-                          : 'bg-transparent hover:bg-[var(--color-fill-quaternary)]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleQuestion(id)}
-                        aria-expanded={isOpen}
-                        aria-controls={panelId}
-                        className="group flex w-full items-center justify-between p-4 text-left text-sm font-medium text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-brand-primary)] sm:p-5"
-                      >
-                        <span className={`transition-colors duration-300 ${isOpen ? 'text-[var(--color-brand-primary)]' : ''}`}>
-                          {item.q}
-                        </span>
-                        <PlusIcon open={isOpen} />
-                      </button>
-
-                      <div
-                        id={panelId}
-                        role="region"
-                        className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${
-                          isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p
-                            className={`px-4 pb-5 text-sm leading-relaxed text-[var(--color-text-secondary)] transition-all duration-300 ease-out motion-reduce:transition-none sm:px-5 ${
-                              isOpen ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'
-                            }`}
-                          >
-                            {item.a}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <Accordion defaultValue={-1} className="mt-4">
+                {group.questions.map((item, idx) => (
+                  <AccordionItem key={idx} title={item.q}>
+                    <p>{item.a}</p>
+                  </AccordionItem>
+                ))}
+              </Accordion>
             </section>
           ))}
         </div>
