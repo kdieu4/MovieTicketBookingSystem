@@ -1,9 +1,6 @@
 $kind: http-request
-name: "C-01 Giữ ghế qua Gateway - 200"
-url: "{{baseUrl}}/api/holdSeats?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+name: "F-01 Giữ ghế cho bài kiểm thử thất bại - 201"
+url: "{{baseUrl}}/api/showtimes/{{showtimeId}}/seat-holds"
 method: POST
 headers:
   "Content-Type": "application/json"
@@ -23,12 +20,11 @@ scripts:
       const required = ["showtimeId", "seatId", "sessionId", "customerToken"];
       const missing = required.filter(function (k) { return !pm.variables.get(k); });
       if (missing.length) {
-          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy SETUP-01 và SETUP-FIX-01 trước");
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy các bước SETUP ở đầu folder này");
       }
     language: text/javascript
   - type: afterResponse
     code: |-
-      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(200));
-      pm.test("Có hạn giữ ghế do Provider trả về", () => pm.expect(pm.response.json().holdUntil).to.be.a("string").and.not.empty);
+      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(201));
     language: text/javascript
 order: 3000

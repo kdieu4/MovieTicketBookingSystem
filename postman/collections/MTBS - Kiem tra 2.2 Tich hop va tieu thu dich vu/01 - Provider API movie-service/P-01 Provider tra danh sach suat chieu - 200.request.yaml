@@ -1,6 +1,6 @@
 $kind: http-request
 name: "P-01 Provider trả danh sách suất chiếu - 200"
-url: "{{movieBaseUrl}}/api/getShowtimes"
+url: "{{movieBaseUrl}}/api/showtimes"
 method: GET
 auth:
   type: noauth

@@ -6,6 +6,7 @@ import com.mtbs.movie_service.domain.dto.response.MovieResponse;
 import com.mtbs.movie_service.domain.dto.response.TmdbReviewResponse;
 import com.mtbs.movie_service.domain.entity.enums.MovieStatus;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -33,54 +34,67 @@ public class LegacyMovieController {
             @RequestParam(required = false) List<Long> genreIds,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) Integer page,
-            @RequestParam(required = false) Integer size) {
-        return DeprecationSupport.deprecated(
+            @RequestParam(required = false) Integer size,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
                 movieController.getMovies(status, genreIds, title, page, size));
     }
 
     @Deprecated
     @GetMapping("/getMovieTitles")
-    public ResponseEntity<List<String>> getMovieTitles(@RequestParam(required = false) MovieStatus status) {
-        return DeprecationSupport.deprecated(movieController.getMovieTitles(status));
+    public ResponseEntity<List<String>> getMovieTitles(
+            @RequestParam(required = false) MovieStatus status,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.getMovieTitles(status));
     }
 
     @Deprecated
     @GetMapping("/searchMovies")
     public ResponseEntity<List<MovieResponse>> searchMovies(
             @RequestParam String keyword,
-            @RequestParam(defaultValue = "6") int limit) {
-        return DeprecationSupport.deprecated(movieController.searchMovies(keyword, limit));
+            @RequestParam(defaultValue = "6") int limit,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.searchMovies(keyword, limit));
     }
 
     @Deprecated
     @GetMapping("/getMovieById")
-    public ResponseEntity<MovieResponse> getMovieById(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(movieController.getMovieById(id));
+    public ResponseEntity<MovieResponse> getMovieById(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.getMovieById(id));
     }
 
     @Deprecated
     @GetMapping("/getMovieReviews")
-    public ResponseEntity<List<TmdbReviewResponse>> getMovieReviews(@RequestParam Long movieId) {
-        return DeprecationSupport.deprecated(movieController.getMovieReviews(movieId));
+    public ResponseEntity<List<TmdbReviewResponse>> getMovieReviews(
+            @RequestParam Long movieId,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.getMovieReviews(movieId));
     }
 
     @Deprecated
     @PostMapping("/createMovie")
-    public ResponseEntity<MovieResponse> createMovie(@Valid @RequestBody MovieRequest request) {
-        return DeprecationSupport.deprecated(movieController.createMovie(request));
+    public ResponseEntity<MovieResponse> createMovie(
+            @Valid @RequestBody MovieRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.createMovie(request));
     }
 
     @Deprecated
     @PutMapping("/updateMovie")
     public ResponseEntity<MovieResponse> updateMovie(
             @RequestParam Long id,
-            @Valid @RequestBody MovieRequest request) {
-        return DeprecationSupport.deprecated(movieController.updateMovie(id, request));
+            @Valid @RequestBody MovieRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.updateMovie(id, request));
     }
 
     @Deprecated
     @DeleteMapping("/deleteMovie")
-    public ResponseEntity<Void> deleteMovie(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(movieController.deleteMovie(id));
+    public ResponseEntity<Void> deleteMovie(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, movieController.deleteMovie(id));
     }
 }

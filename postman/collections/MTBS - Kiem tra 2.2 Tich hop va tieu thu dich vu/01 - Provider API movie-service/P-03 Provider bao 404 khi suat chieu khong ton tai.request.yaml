@@ -1,6 +1,6 @@
 $kind: http-request
 name: "P-03 Provider báo 404 khi suất chiếu không tồn tại"
-url: "{{movieBaseUrl}}/api/getShowtimeById?id=99999999"
+url: "{{movieBaseUrl}}/api/showtimes/99999999"
 method: GET
 auth:
   type: noauth

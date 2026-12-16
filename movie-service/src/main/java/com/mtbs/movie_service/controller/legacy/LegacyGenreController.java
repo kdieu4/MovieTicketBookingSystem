@@ -4,6 +4,7 @@ import com.mtbs.movie_service.controller.GenreController;
 import com.mtbs.movie_service.domain.dto.request.GenreRequest;
 import com.mtbs.movie_service.domain.dto.response.GenreResponse;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,33 +27,40 @@ public class LegacyGenreController {
 
     @Deprecated
     @GetMapping("/getGenres")
-    public ResponseEntity<List<GenreResponse>> getAllGenres() {
-        return DeprecationSupport.deprecated(genreController.getAllGenres());
+    public ResponseEntity<List<GenreResponse>> getAllGenres(HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, genreController.getAllGenres());
     }
 
     @Deprecated
     @GetMapping("/getGenreById")
-    public ResponseEntity<GenreResponse> getGenreById(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(genreController.getGenreById(id));
+    public ResponseEntity<GenreResponse> getGenreById(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, genreController.getGenreById(id));
     }
 
     @Deprecated
     @PostMapping("/createGenre")
-    public ResponseEntity<GenreResponse> createGenre(@Valid @RequestBody GenreRequest request) {
-        return DeprecationSupport.deprecated(genreController.createGenre(request));
+    public ResponseEntity<GenreResponse> createGenre(
+            @Valid @RequestBody GenreRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, genreController.createGenre(request));
     }
 
     @Deprecated
     @PutMapping("/updateGenre")
     public ResponseEntity<GenreResponse> updateGenre(
             @RequestParam Long id,
-            @Valid @RequestBody GenreRequest request) {
-        return DeprecationSupport.deprecated(genreController.updateGenre(id, request));
+            @Valid @RequestBody GenreRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, genreController.updateGenre(id, request));
     }
 
     @Deprecated
     @DeleteMapping("/deleteGenre")
-    public ResponseEntity<Void> deleteGenre(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(genreController.deleteGenre(id));
+    public ResponseEntity<Void> deleteGenre(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, genreController.deleteGenre(id));
     }
 }

@@ -9,6 +9,7 @@ import com.mtbs.movie_service.domain.dto.response.ShowtimeSearchResponse;
 import com.mtbs.movie_service.domain.dto.response.ShowtimeSeatResponse;
 import com.mtbs.movie_service.service.ShowtimeService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -41,15 +42,19 @@ public class LegacyShowtimeController {
 
     @Deprecated
     @GetMapping("/getShowtimes")
-    public ResponseEntity<?> getAllShowtimes(@RequestParam(required = false) Long movieId) {
-        return DeprecationSupport.deprecated(
+    public ResponseEntity<?> getAllShowtimes(
+            @RequestParam(required = false) Long movieId,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
                 showtimeController.getShowtimes(movieId, null, null, null, null));
     }
 
     @Deprecated
     @GetMapping("/getShowtimeById")
-    public ResponseEntity<ShowtimeResponse> getShowtimeById(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(showtimeController.getShowtimeById(id));
+    public ResponseEntity<ShowtimeResponse> getShowtimeById(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, showtimeController.getShowtimeById(id));
     }
 
     @Deprecated
@@ -58,8 +63,9 @@ public class LegacyShowtimeController {
             @RequestParam String city,
             @RequestParam(required = false) String cinema,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String movieTitle) {
-        return DeprecationSupport.deprecated(
+            @RequestParam(required = false) String movieTitle,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
                 showtimeController.getShowtimes(null, city, cinema, date, movieTitle));
     }
 
@@ -67,8 +73,9 @@ public class LegacyShowtimeController {
     @GetMapping("/getSeatsByShowtime")
     public ResponseEntity<List<ShowtimeSeatResponse>> getSeatsByShowtime(
             @RequestParam Long showtimeId,
-            @RequestParam(required = false) String sessionId) {
-        return DeprecationSupport.deprecated(
+            @RequestParam(required = false) String sessionId,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
                 showtimeController.getSeatsByShowtime(showtimeId, sessionId));
     }
 
@@ -81,37 +88,44 @@ public class LegacyShowtimeController {
     @PostMapping("/holdSeats")
     public ResponseEntity<SeatActionResponse> holdSeats(
             @RequestParam Long showtimeId,
-            @Valid @RequestBody SeatActionRequest request) {
+            @Valid @RequestBody SeatActionRequest request,
+            HttpServletRequest httpRequest) {
         SeatActionResponse response = showtimeService.holdSeats(showtimeId, request);
-        return DeprecationSupport.deprecated(ResponseEntity.ok(response));
+        return DeprecationSupport.deprecated(httpRequest, ResponseEntity.ok(response));
     }
 
     @Deprecated
     @PostMapping("/releaseSeats")
     public ResponseEntity<SeatActionResponse> releaseSeats(
             @RequestParam Long showtimeId,
-            @Valid @RequestBody SeatActionRequest request) {
+            @Valid @RequestBody SeatActionRequest request,
+            HttpServletRequest httpRequest) {
         SeatActionResponse response = showtimeService.releaseSeats(showtimeId, request);
-        return DeprecationSupport.deprecated(ResponseEntity.ok(response));
+        return DeprecationSupport.deprecated(httpRequest, ResponseEntity.ok(response));
     }
 
     @Deprecated
     @PostMapping("/createShowtime")
-    public ResponseEntity<ShowtimeResponse> createShowtime(@Valid @RequestBody ShowtimeRequest request) {
-        return DeprecationSupport.deprecated(showtimeController.createShowtime(request));
+    public ResponseEntity<ShowtimeResponse> createShowtime(
+            @Valid @RequestBody ShowtimeRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, showtimeController.createShowtime(request));
     }
 
     @Deprecated
     @PutMapping("/updateShowtime")
     public ResponseEntity<ShowtimeResponse> updateShowtime(
             @RequestParam Long id,
-            @Valid @RequestBody ShowtimeRequest request) {
-        return DeprecationSupport.deprecated(showtimeController.updateShowtime(id, request));
+            @Valid @RequestBody ShowtimeRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, showtimeController.updateShowtime(id, request));
     }
 
     @Deprecated
     @DeleteMapping("/deleteShowtime")
-    public ResponseEntity<Void> deleteShowtime(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(showtimeController.deleteShowtime(id));
+    public ResponseEntity<Void> deleteShowtime(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, showtimeController.deleteShowtime(id));
     }
 }

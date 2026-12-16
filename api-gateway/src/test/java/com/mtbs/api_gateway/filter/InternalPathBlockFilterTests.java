@@ -28,7 +28,7 @@ class InternalPathBlockFilterTests {
 	@Test
 	void passesPublicPathsThrough() {
 		MockServerWebExchange exchange = MockServerWebExchange
-				.from(MockServerHttpRequest.get("/api/getMovies"));
+				.from(MockServerHttpRequest.get("/api/movies"));
 		boolean[] reachedChain = { false };
 
 		filter.filter(exchange, ex -> {

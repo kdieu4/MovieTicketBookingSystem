@@ -182,7 +182,7 @@ là `permitAll` (tương đương `holdSeats` cũ). Không có thay đổi quy�
 | 1 | movie-service: thêm endpoint RESTful + controller legacy `@Deprecated` + `Deprecation: true`, viết lại `SecurityConfig`, MockMvc test ma trận quyền | **xong** (xem mục 10) |
 | 2 | booking-service (`MovieServiceClient`, `BookingServiceImpl`), rule gateway nếu cần | **xong** (xem mục 11) |
 | 3 | frontend (`movieApi.js`, `movieApi.server.js`, `seatApi.js`, `app/api/bookings/route.js`, `BookingFlow.jsx`, `ShowtimeFlow.jsx`, `HeroSection.jsx`) + đề xuất chuẩn hoá phân trang | chờ |
-| 4 | Postman collections, `docs/api/api-contract.md`, `docs/van-hanh.md`, `docs/testing/*` | chờ |
+| 4 | Postman collections, `docs/api/api-contract.md`, `docs/van-hanh.md`, `docs/testing/*` | **xong** (xem mục 12) |
 | 5 | Grep sạch URL cũ, xoá controller legacy + luật bảo mật cũ, chạy lại toàn bộ test | chờ duyệt riêng |
 
 ## 10. Giai đoạn 1 — đã làm
@@ -282,3 +282,34 @@ Ghi chú kỹ thuật: `MovieServiceClient` tự set `requestFactory` để có 
 - Quan sát thêm (chưa làm, cần quyết định sau): movie-service cũng chưa có handler cho
   `HttpRequestMethodNotSupportedException`, nên gọi sai method (ví dụ `PATCH /api/movies/1`)
   cũng đang rơi vào `Exception.class` → 500 thay vì 405.
+
+### 11.6 Bổ sung handler 4xx (commit `fix(movie-service): map routing/validation errors to 4xx`)
+
+Kết quả rà handler trước khi viết:
+
+| Exception | Đã có? | Xử lý |
+| --- | --- | --- |
+| `MethodArgumentTypeMismatchException` | **có** (`BadRequestExceptionHandler`, ưu tiên cao nhất, message chi tiết) | không viết trùng |
+| `MissingServletRequestParameterException` | **có** (`GlobalExceptionHandler.handleBadParameter`) | không viết trùng |
+| `HttpRequestMethodNotSupportedException` | chưa | thêm: **405** + header `Allow` |
+| `HttpMediaTypeNotSupportedException` | chưa | thêm: **415** |
+
+Test mới trong `RestfulApiSecurityTest`: `wrongMethodReturns405WithAllowHeader`
+(`PATCH /api/movies/1` → 405, Allow có GET/PUT/DELETE; `PATCH /api/showtimes/1/seat-holds`
+→ 405, Allow có POST/DELETE), `invalidPathIdAndMissingQueryReturn400`
+(`/api/movies/abc` → 400, thiếu `sessionId` → 400, thiếu `q` → 400),
+`unsupportedMediaTypeReturns415`. Tổng `RestfulApiSecurityTest`: **11/11 pass**;
+toàn bộ movie-service: **13 test, 12 pass, 1 error** (`contextLoads` do Supabase).
+
+## 12. Giai đoạn 4 — đã làm
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| `DeprecationSupport` | thêm `HttpServletRequest`: ghi log `WARN` mỗi lần endpoint legacy bị gọi theo mẫu `Goi endpoint legacy movie-service: <METHOD> <path cu> -> dung <path moi> thay the`. Không log `Authorization`, không log body. Bảng `SUCCESSORS` trong class là nguồn duy nhất cho cả header `Link` và log |
+| Postman | 33 request đổi URL sang RESTful (`/api/showtimes`, `/api/showtimes/{id}`, `/api/showtimes/{id}/seats`, `/api/showtimes/{id}/seat-holds`), 12 script `SETUP-FIX-*` đổi URL ghép trong `pm.sendRequest`; 10 request hold ghế đổi kỳ vọng `200` → `201` và đổi tên file `- 200` → `- 201`; thêm request **P-09 Internal API xác nhận ghế đã thanh toán khi có key** (`POST /api/internal/showtimes/{id}/seat-confirmations` + `X-Internal-Api-Key`). Giữ nguyên tên folder và biến môi trường |
+| Postman – không có để sửa | **không có** request `releaseSeats` công khai và **không có** request `confirmSeats` cũ trong repo này, nên không xoá gì và cũng không tự thêm request nhả ghế công khai (nhả ghế đang được kiểm qua request internal `P-07 ... seat-claims/{bookingId} - 204`) |
+| `docs/api/api-contract.md` | mục 3 cập nhật URL/status mới, thêm 3.4b nhả ghế (`DELETE`), 3.6b `seat-confirmations` (kèm ghi chú chưa có caller, chốt ghế thực tế qua RabbitMQ `booking.paid`), 3.7 bảng đầy đủ alias legacy còn hoạt động + hạn chế `sessionId` của hold/release công khai |
+| `docs/van-hanh.md` | smoke test `GET /api/showtimes`, thêm mẫu log `Goi endpoint legacy movie-service` vào bảng theo dõi log |
+| `docs/testing/integration-test.md` | URL/status mới cho P-01..P-03, SETUP-FIX-01, C-01 (201); ghi chú rõ hai file log `.txt` là output newman của lần chạy 22/11/2026 trước khi chuyển RESTful nên được giữ nguyên làm bằng chứng lịch sử |
+| `api-gateway` test | `InternalPathBlockFilterTests`: `/api/getMovies` → `/api/movies` |
+| Kiểm chứng | `postman collection lint` 4 collection: 0 error, 0 warning (13 + 61 + 12 + 44 request). `mvn test` api-gateway: **5/5 pass** |

@@ -1,9 +1,6 @@
 $kind: http-request
 name: "SETUP-03 Tài khoản thứ hai giữ ghế"
-url: "{{baseUrl}}/api/holdSeats?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+url: "{{baseUrl}}/api/showtimes/{{showtimeId}}/seat-holds"
 method: POST
 headers:
   "Content-Type": "application/json"
@@ -28,6 +25,6 @@ scripts:
     language: text/javascript
   - type: afterResponse
     code: |-
-      pm.test("Tài khoản thứ hai giữ được ghế", () => pm.response.to.have.status(200));
+      pm.test("Tài khoản thứ hai giữ được ghế", () => pm.response.to.have.status(201));
     language: text/javascript
 order: 3000

@@ -4,6 +4,7 @@ import com.mtbs.movie_service.controller.CinemaController;
 import com.mtbs.movie_service.domain.dto.request.CinemaRequest;
 import com.mtbs.movie_service.domain.dto.response.CinemaResponse;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,21 +29,24 @@ public class LegacyCinemaController {
     @GetMapping("/getCinemas")
     public ResponseEntity<?> getCinemas(
             @RequestParam(required = false) Integer page,
-            @RequestParam(required = false) Integer size) {
-        return DeprecationSupport.deprecated(
+            @RequestParam(required = false) Integer size,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
                 cinemaController.getCinemas(null, null, page, size));
     }
 
     @Deprecated
     @GetMapping("/getCinemaById")
-    public ResponseEntity<CinemaResponse> getCinemaById(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(cinemaController.getCinemaById(id));
+    public ResponseEntity<CinemaResponse> getCinemaById(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, cinemaController.getCinemaById(id));
     }
 
     @Deprecated
     @GetMapping("/getCities")
-    public ResponseEntity<List<String>> getAllCities() {
-        return DeprecationSupport.deprecated(cinemaController.getAllCities());
+    public ResponseEntity<List<String>> getAllCities(HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, cinemaController.getAllCities());
     }
 
     @Deprecated
@@ -51,28 +55,34 @@ public class LegacyCinemaController {
             @RequestParam String city,
             @RequestParam(required = false) String movieTitle,
             @RequestParam(required = false) Integer page,
-            @RequestParam(required = false) Integer size) {
-        return DeprecationSupport.deprecated(
+            @RequestParam(required = false) Integer size,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
                 cinemaController.getCinemas(city, movieTitle, page, size));
     }
 
     @Deprecated
     @PostMapping("/createCinema")
-    public ResponseEntity<CinemaResponse> createCinema(@Valid @RequestBody CinemaRequest request) {
-        return DeprecationSupport.deprecated(cinemaController.createCinema(request));
+    public ResponseEntity<CinemaResponse> createCinema(
+            @Valid @RequestBody CinemaRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, cinemaController.createCinema(request));
     }
 
     @Deprecated
     @PutMapping("/updateCinema")
     public ResponseEntity<CinemaResponse> updateCinema(
             @RequestParam Long id,
-            @Valid @RequestBody CinemaRequest request) {
-        return DeprecationSupport.deprecated(cinemaController.updateCinema(id, request));
+            @Valid @RequestBody CinemaRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, cinemaController.updateCinema(id, request));
     }
 
     @Deprecated
     @DeleteMapping("/deleteCinema")
-    public ResponseEntity<Void> deleteCinema(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(cinemaController.deleteCinema(id));
+    public ResponseEntity<Void> deleteCinema(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, cinemaController.deleteCinema(id));
     }
 }

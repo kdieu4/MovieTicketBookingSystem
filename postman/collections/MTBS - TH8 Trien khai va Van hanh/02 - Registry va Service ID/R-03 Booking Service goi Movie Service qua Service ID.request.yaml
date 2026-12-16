@@ -1,6 +1,6 @@
 $kind: http-request
 name: "R-03 Booking Service gọi Movie Service qua Service ID - 200"
-url: "{{baseUrl}}/api/getShowtimes"
+url: "{{baseUrl}}/api/showtimes"
 method: GET
 auth:
   type: noauth

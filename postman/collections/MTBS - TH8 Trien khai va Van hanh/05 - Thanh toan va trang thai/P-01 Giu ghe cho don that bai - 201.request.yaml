@@ -1,9 +1,6 @@
 $kind: http-request
-name: "D-01 Giữ ghế qua Gateway - 200"
-url: "{{baseUrl}}/api/holdSeats?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+name: "P-01 Giữ ghế cho đơn thất bại qua Gateway - 201"
+url: "{{baseUrl}}/api/showtimes/{{failShowtimeId}}/seat-holds"
 method: POST
 headers:
   "Content-Type": "application/json"
@@ -14,21 +11,21 @@ body:
   type: json
   content: |-
     {
-      "sessionId": "{{sessionId}}",
-      "seatIds": [{{seatId}}]
+      "sessionId": "{{failSessionId}}",
+      "seatIds": [{{failSeatId}}]
     }
 scripts:
   - type: beforeRequest
     code: |-
-      const required = ["showtimeId", "seatId", "sessionId", "customerToken"];
+      const required = ["failShowtimeId", "failSeatId", "failSessionId", "customerToken"];
       const missing = required.filter(function (k) { return !pm.variables.get(k); });
       if (missing.length) {
-          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy các bước SETUP ở đầu folder này");
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy SETUP-01 và SETUP-FIX-01 trước");
       }
     language: text/javascript
   - type: afterResponse
     code: |-
-      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(200));
+      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(201));
       pm.test("Có hạn giữ ghế", () => pm.expect(pm.response.json().holdUntil).to.be.a("string"));
     language: text/javascript
 order: 3000

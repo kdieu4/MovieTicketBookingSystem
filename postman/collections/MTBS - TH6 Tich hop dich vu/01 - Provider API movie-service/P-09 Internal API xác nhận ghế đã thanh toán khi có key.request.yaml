@@ -1,0 +1,46 @@
+$kind: http-request
+name: "P-09 Internal API xác nhận ghế đã thanh toán khi có key"
+url: "{{movieBaseUrl}}/api/internal/showtimes/{{showtimeId}}/seat-confirmations"
+method: POST
+headers:
+  "Content-Type": "application/json"
+  "X-Internal-Api-Key": "{{internalApiKey}}"
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "sessionId": "{{sessionId}}",
+      "seatIds": [{{seatId}}]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Chot ghe da thanh toan (HOLDING -> BOOKED), chi booking-service goi.
+      // Ghe phai dang HOLDING dung sessionId nay thi moi tra 200 (xem P-03 giu ghe);
+      // neu khong (het han giu, da ban, hoac dang thuoc booking khac) Provider tra 409.
+      const required = ["showtimeId", "seatId", "sessionId", "internalApiKey"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy các bước SETUP ở đầu folder này");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Key hợp lệ, endpoint tồn tại (200 hoặc 409, không phải 401/403/404/500)", () => {
+        pm.expect([200, 409]).to.include(pm.response.code);
+      });
+      if (pm.response.code === 200) {
+        const body = pm.response.json();
+        pm.test("Đúng ghế đã chốt", () => pm.expect(body.seatIds.map(String)).to.include(String(pm.variables.get("seatId"))));
+        pm.test("Đã chốt thì không còn hạn giữ chỗ", () => pm.expect(body.holdUntil).to.be.oneOf([null, undefined]));
+      } else {
+        const body = pm.response.json();
+        pm.test("409 có thông báo lỗi, không có stack trace", () => {
+          pm.expect(body.message).to.be.a("string").and.not.empty;
+          pm.expect(JSON.stringify(body)).to.not.include("java.");
+        });
+      }
+    language: text/javascript
+order: 9500

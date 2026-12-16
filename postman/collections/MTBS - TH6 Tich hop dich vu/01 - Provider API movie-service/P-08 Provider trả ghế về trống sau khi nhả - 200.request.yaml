@@ -1,9 +1,6 @@
 $kind: http-request
 name: "P-08 Provider trả ghế về trống sau khi nhả - 200"
-url: "{{movieBaseUrl}}/api/getSeatsByShowtime?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seats"
 method: GET
 auth:
   type: noauth

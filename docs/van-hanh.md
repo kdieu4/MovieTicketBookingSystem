@@ -315,7 +315,7 @@ Không chạy được `ALTER TYPE ... ADD VALUE` trong transaction — script �
 | --- | --- | --- |
 | 1 | Health tất cả service | `{"status":"UP"}` |
 | 2 | Eureka có đủ application | 6 tên service (Eureka không tự đăng ký), movie có 1 hoặc 2 instance |
-| 3 | Gateway gọi được movie-service | `GET /api/getShowtimes` trả 200 |
+| 3 | Gateway gọi được movie-service | `GET /api/showtimes` trả 200 |
 | 4 | Đăng nhập được | `/auth/login` trả `accessToken` |
 | 5 | RabbitMQ có đủ queue | 3 queue, có consumer |
 | 6 | Redis phản hồi | `PONG` |
@@ -336,7 +336,7 @@ curl -fsS -H 'Accept: application/json' http://localhost:8761/eureka/apps \
   | jq -r '.applications.application[] | "\(.name): \(.instance | length) instance"'
 
 # Smoke test qua Gateway
-curl -fsS http://localhost:8080/api/getShowtimes | head -c 300
+curl -fsS http://localhost:8080/api/showtimes | head -c 300
 
 # Đăng nhập
 curl -fsS -X POST http://localhost:8080/auth/login \
@@ -378,6 +378,7 @@ Các mẫu log nên theo dõi:
 | `Chỉ xác nhận được x/y ghế` | Ghế đã bị nhả trước khi thanh toán xong |
 | `Không trả được ghế của booking` | Gọi movie-service thất bại, scheduler sẽ xử lý lại |
 | `Failed to publish PaymentCompletedEvent` | Sự kiện thanh toán không gửi được (rủi ro mất đồng bộ) |
+| `Goi endpoint legacy movie-service: <METHOD> <path cu> -> dung <path moi>` | Còn client gọi URL RPC cũ ("alias legacy"). Không log token/body. Alias sẽ xoá ở giai đoạn 5 nên log này dùng để đo trước khi xoá |
 
 ### 7.2 Điểm quan sát
 

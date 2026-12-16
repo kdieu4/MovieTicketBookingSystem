@@ -1,9 +1,6 @@
 $kind: http-request
-name: "P-03 Provider giữ ghế - 200"
-url: "{{movieBaseUrl}}/api/holdSeats?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+name: "P-03 Provider giữ ghế - 201"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seat-holds"
 method: POST
 headers:
   "Content-Type": "application/json"
@@ -27,7 +24,7 @@ scripts:
     language: text/javascript
   - type: afterResponse
     code: |-
-      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(200));
+      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(201));
       const body = pm.response.json();
       pm.test("Trả về hạn giữ ghế", () => pm.expect(body.holdUntil).to.be.a("string").and.not.empty);
       pm.test("Đúng ghế đã giữ", () => pm.expect(body.seatIds.map(String)).to.include(String(pm.variables.get("seatId"))));

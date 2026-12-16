@@ -1,9 +1,6 @@
 $kind: http-request
 name: "I-07 Ghế được đóng sau sự kiện booking.paid - 200"
-url: "{{movieBaseUrl}}/api/getSeatsByShowtime?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seats"
 method: GET
 auth:
   type: noauth

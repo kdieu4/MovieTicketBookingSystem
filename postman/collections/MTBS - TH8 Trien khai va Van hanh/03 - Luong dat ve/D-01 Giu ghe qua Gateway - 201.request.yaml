@@ -1,9 +1,6 @@
 $kind: http-request
-name: "F-01 Giữ ghế cho bài kiểm thử thất bại - 200"
-url: "{{baseUrl}}/api/holdSeats?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+name: "D-01 Giữ ghế qua Gateway - 201"
+url: "{{baseUrl}}/api/showtimes/{{showtimeId}}/seat-holds"
 method: POST
 headers:
   "Content-Type": "application/json"
@@ -28,6 +25,7 @@ scripts:
     language: text/javascript
   - type: afterResponse
     code: |-
-      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(200));
+      pm.test("Giữ ghế thành công", () => pm.response.to.have.status(201));
+      pm.test("Có hạn giữ ghế", () => pm.expect(pm.response.json().holdUntil).to.be.a("string"));
     language: text/javascript
 order: 3000

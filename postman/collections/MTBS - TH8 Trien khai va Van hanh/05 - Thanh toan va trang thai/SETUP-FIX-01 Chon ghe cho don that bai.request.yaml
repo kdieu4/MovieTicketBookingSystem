@@ -1,6 +1,6 @@
 $kind: http-request
 name: "SETUP-FIX-01 Chọn suất chiếu và ghế trống cho đơn thất bại"
-url: "{{baseUrl}}/api/getShowtimes"
+url: "{{baseUrl}}/api/showtimes"
 method: GET
 auth:
   type: noauth
@@ -39,7 +39,7 @@ scripts:
           return;
         }
         const show = candidates[index++];
-        const url = pm.variables.replaceIn("{{baseUrl}}/api/getSeatsByShowtime?showtimeId=") + show.showtimeId;
+        const url = pm.variables.replaceIn("{{baseUrl}}/api/showtimes/") + show.showtimeId + "/seats";
         pm.sendRequest({ url: url, method: "GET" }, function (err, res) {
           const seats = (!err && res && res.code === 200) ? res.json() : [];
           if (pickSeat(show, seats)) {

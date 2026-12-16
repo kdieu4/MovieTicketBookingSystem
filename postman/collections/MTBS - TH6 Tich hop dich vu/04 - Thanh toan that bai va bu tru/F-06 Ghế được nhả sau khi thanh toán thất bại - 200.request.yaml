@@ -1,9 +1,6 @@
 $kind: http-request
 name: "F-06 Ghế được nhả sau khi thanh toán thất bại - 200"
-url: "{{movieBaseUrl}}/api/getSeatsByShowtime?showtimeId={{showtimeId}}"
-queryParams:
-  - key: "showtimeId"
-    value: "{{showtimeId}}"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seats"
 method: GET
 auth:
   type: noauth

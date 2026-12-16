@@ -297,6 +297,9 @@ class RestfulApiSecurityTest {
 
         assertEquals(HttpStatus.OK.value(), result.getResponse().getStatus());
         assertEquals("true", result.getResponse().getHeader("Deprecation"));
+        // Link tro toi endpoint thay the, lay tu bang alias trong DeprecationSupport.
+        assertEquals("</api/genres>; rel=\"successor-version\"",
+                result.getResponse().getHeader(HttpHeaders.LINK));
     }
 
     @Test

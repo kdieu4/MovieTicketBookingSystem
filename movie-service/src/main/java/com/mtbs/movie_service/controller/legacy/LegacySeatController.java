@@ -4,6 +4,7 @@ import com.mtbs.movie_service.controller.SeatController;
 import com.mtbs.movie_service.domain.dto.request.SeatRequest;
 import com.mtbs.movie_service.domain.dto.response.SeatResponse;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,33 +28,43 @@ public class LegacySeatController {
 
     @Deprecated
     @GetMapping("/getSeatsByRoomId")
-    public ResponseEntity<List<SeatResponse>> getSeatsByRoom(@RequestParam Long roomId) {
-        return DeprecationSupport.deprecated(seatController.getSeatsByRoom(roomId));
+    public ResponseEntity<List<SeatResponse>> getSeatsByRoom(
+            @RequestParam Long roomId,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, seatController.getSeatsByRoom(roomId));
     }
 
     @Deprecated
     @GetMapping("/getSeatById")
-    public ResponseEntity<SeatResponse> getSeatById(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(seatController.getSeatById(id));
+    public ResponseEntity<SeatResponse> getSeatById(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, seatController.getSeatById(id));
     }
 
     @Deprecated
     @PostMapping("/createSeat")
-    public ResponseEntity<SeatResponse> createSeat(@Valid @RequestBody SeatRequest request) {
-        return DeprecationSupport.deprecated(seatController.createSeat(request.roomId(), request));
+    public ResponseEntity<SeatResponse> createSeat(
+            @Valid @RequestBody SeatRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest,
+                seatController.createSeat(request.roomId(), request));
     }
 
     @Deprecated
     @PutMapping("/updateSeat")
     public ResponseEntity<SeatResponse> updateSeat(
             @RequestParam Long id,
-            @Valid @RequestBody SeatRequest request) {
-        return DeprecationSupport.deprecated(seatController.updateSeat(id, request));
+            @Valid @RequestBody SeatRequest request,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, seatController.updateSeat(id, request));
     }
 
     @Deprecated
     @DeleteMapping("/deleteSeat")
-    public ResponseEntity<Void> deleteSeat(@RequestParam Long id) {
-        return DeprecationSupport.deprecated(seatController.deleteSeat(id));
+    public ResponseEntity<Void> deleteSeat(
+            @RequestParam Long id,
+            HttpServletRequest httpRequest) {
+        return DeprecationSupport.deprecated(httpRequest, seatController.deleteSeat(id));
     }
 }
