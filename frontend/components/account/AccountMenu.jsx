@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/context/ThemeContext';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { getSessionInfo } from '@/services/authApi';
 import {
   GlassTabs,
   GlassMenu,
@@ -16,8 +17,22 @@ import {
 
 export default function AccountMenu() {
   const [loggingOut, setLoggingOut] = useState(false);
+  const [sessionInfo, setSessionInfo] = useState(null);
   const { theme, setTheme } = useTheme();
   const router = useRouter();
+
+  // Chỉ tài khoản có vai trò ADMIN/STAFF mới thấy lối vào khu vực quản lý.
+  useEffect(() => {
+    let alive = true;
+    getSessionInfo()
+      .then((info) => {
+        if (alive) setSessionInfo(info);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Đăng xuất: xoá cookie phía server (route BFF), rồi dọn dữ liệu phiên ở client
   async function handleLogout() {
@@ -53,6 +68,14 @@ export default function AccountMenu() {
       </GlassMenuTrigger>
 
       <GlassMenuContent align="end" sideOffset={10} className="w-60 text-[13px]">
+        {sessionInfo?.canManage && (
+          <>
+            <GlassMenuItem render={<Link href="/quan-ly" />}>
+              {sessionInfo.isAdmin ? 'Trang quản trị' : 'Trang nhân viên'}
+            </GlassMenuItem>
+            <GlassMenuSeparator />
+          </>
+        )}
         <GlassMenuItem render={<Link href="/thong-tin-ca-nhan" />}>
           Thông tin cá nhân
         </GlassMenuItem>

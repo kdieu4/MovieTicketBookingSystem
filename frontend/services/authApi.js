@@ -1,4 +1,4 @@
-export async function getSession() {
+export async function getSessionInfo() {
   const response = await fetch("/api/auth/session", {
     method: "GET",
     credentials: "same-origin",
@@ -11,5 +11,17 @@ export async function getSession() {
 
   const data = await response.json();
 
-  return Boolean(data.hasSession);
+  return {
+    hasSession: Boolean(data.hasSession),
+    roles: Array.isArray(data.roles) ? data.roles : [],
+    isAdmin: Boolean(data.isAdmin),
+    isStaff: Boolean(data.isStaff),
+    canManage: Boolean(data.canManage),
+    email: data.email ?? null,
+  };
+}
+
+export async function getSession() {
+  const info = await getSessionInfo();
+  return info.hasSession;
 }

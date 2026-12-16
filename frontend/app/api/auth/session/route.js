@@ -1,16 +1,19 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const cookieStore = await cookies();
-
-  const accessToken = cookieStore.get("mtbs_access_token")?.value;
+  const session = await getSession();
 
   return NextResponse.json(
     {
-      hasSession: Boolean(accessToken),
+      hasSession: session.hasSession,
+      roles: session.roles,
+      isAdmin: session.isAdmin,
+      isStaff: session.isStaff,
+      canManage: session.canManage,
+      email: session.email,
     },
     {
       status: 200,

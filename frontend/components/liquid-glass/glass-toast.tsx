@@ -43,7 +43,7 @@ import { createPortal } from 'react-dom'
 import { getGlassEngine } from './engine'
 import { GlassButton } from './glass-button'
 import { GATHER, canGather, gatherPage } from './glass-gather'
-import { GlassLayer, type GlassOptics } from './glass-layer'
+import { GLASS_REVEAL, GlassLayer, GlassReveal, type GlassOptics } from './glass-layer'
 
 export { createToaster, toast } from '@ui-sdk/react/toast'
 export type { ToastData as GlassToastData } from '@ui-sdk/react/toast'
@@ -275,12 +275,43 @@ function useFollow() {
 }
 
 /**
+ * One place on the screen has news at a time. Every toaster on the page stands here with its
+ * queue and its place (`side` and `align`); when a toast arrives in one of them (a toast it has
+ * not shown before, not one updated), those standing elsewhere with a queue of their own are
+ * cleared, and their toasts leave as they always do (`dismiss()`, as the list's Clear button
+ * has it). A stack in the same place, or one showing the same queue, is left alone.
+ */
+type Stand = { toaster: typeof pageToaster; place: string }
+const stands = new Set<Stand>()
+function useOneStand(toaster: typeof pageToaster, place: string) {
+  useEffect(() => {
+    const stand: Stand = { toaster, place }
+    stands.add(stand)
+    let seen = new Set(toaster.toasts().map((item) => item.id))
+    const stop = toaster.subscribe(() => {
+      const ids = toaster.toasts().map((item) => item.id)
+      const arrived = ids.some((id) => !seen.has(id))
+      seen = new Set(ids)
+      if (!arrived) return
+      for (const other of stands) {
+        if (other.place !== place && other.toaster !== toaster && other.toaster.toasts().length) other.toaster.dismiss()
+      }
+    })
+    return () => {
+      stop()
+      stands.delete(stand)
+    }
+  }, [toaster, place])
+}
+
+/**
  * The stack of toasts. Place it once, near the root of your app; `toast()` then shows a toast
  * from anywhere. It stands in the top layer, 16 px from the edges of the screen: at the end of the top
  * edge (the top right corner), or on the side and the end you give it.
  */
 export function GlassToaster({ children, gather = true, offset = 16, title, labels, tint = TINT, blur = BLUR, optics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
   const moved = useFollow()
+  useOneStand(toaster ?? pageToaster, `${side} ${align}`)
   // The stack is a pile until it is pressed, then a list until it is told to show less.
   const [listed, setListed] = useState(false)
   const [region, setRegion] = useState<HTMLElement | null>(null)
@@ -426,12 +457,19 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
   )
 }
 
-/** The words of a header button, opening and closing sideways: the button is as wide as what it shows. */
-function Reveal({ shown, children }: { shown: boolean; children: ReactNode }) {
+/**
+ * What a header button shows: its word or its icon, changing as GlassReveal has it. `at` says
+ * when it shows the word: while the clear button is reached for (`reach`) or while it is not
+ * (`rest`). It reads that from the header (Reaching) and is not handed it: a button builds what
+ * it shows anew when that is given something else (GlassSwap), and a face built anew has
+ * nothing to change from.
+ */
+const Reaching = createContext(false)
+function Face({ word, at, children }: { word: string; at: 'rest' | 'reach'; children: ReactNode }) {
   return (
-    <span aria-hidden={!shown} className="grid transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none" style={{ gridTemplateColumns: shown ? '1fr' : '0fr', opacity: shown ? 1 : 0 }}>
-      <span className="min-w-0 overflow-hidden">{children}</span>
-    </span>
+    <GlassReveal word={word} shown={useContext(Reaching) === (at === 'reach')}>
+      {children}
+    </GlassReveal>
   )
 }
 
@@ -482,7 +520,7 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
     if (!shown) setClearing(false)
   }, [shown])
   const icon = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'pointer-events-none size-3' } as const
-  const pill = 'gap-0! transition-[padding] duration-300 ease-out motion-reduce:transition-none'
+  const pill = `gap-0! transition-[padding] ${GLASS_REVEAL}`
   const fade = `transition-opacity duration-300 ease-out ${shown ? 'opacity-100' : 'opacity-0'}`
   return (
     <div
@@ -500,36 +538,36 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
       {/* The name in the tone of the toasts' glass (the page's own colour before it draws, and without WebGL2). */}
       <div className={`relative flex h-full items-center gap-2 pr-1.5 pl-4 group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade}`}>
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</span>
-        {less !== undefined && (
-          <GlassButton size="sm" tint={1} pull={false} aria-label={less} onClick={onLess} className={`${pill} ${clearing ? 'px-2.5!' : 'px-3.5!'}`}>
-            <Reveal shown={!clearing}>{less}</Reveal>
-            <Reveal shown={clearing}>
+        <Reaching.Provider value={clearing}>
+          {less !== undefined && (
+            <GlassButton size="sm" tint={1} pull={false} aria-label={less} onClick={onLess} className={`${pill} ${clearing ? 'px-2.5!' : 'px-3.5!'}`}>
+              <Face word={less} at="rest">
+                <svg {...icon}>
+                  {/* Towards the pile: the list folds up at the top of the screen, down at the bottom. */}
+                  <path d={side === 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+                </svg>
+              </Face>
+            </GlassButton>
+          )}
+          <GlassButton
+            size="sm"
+            tint={1}
+            pull={false}
+            aria-label={clear}
+            onClick={onClear}
+            onPointerEnter={() => setClearing(true)}
+            onPointerLeave={() => setClearing(false)}
+            onFocus={(event: FocusEvent<HTMLElement>) => event.target.matches(':focus-visible') && setClearing(true)}
+            onBlur={() => setClearing(false)}
+            className={`${pill} ${clearing ? 'px-3.5!' : 'px-2.5!'}`}
+          >
+            <Face word={clear} at="reach">
               <svg {...icon}>
-                {/* Towards the pile: the list folds up at the top of the screen, down at the bottom. */}
-                <path d={side === 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+                <path d="M6 6l12 12M18 6L6 18" />
               </svg>
-            </Reveal>
+            </Face>
           </GlassButton>
-        )}
-        <GlassButton
-          size="sm"
-          tint={1}
-          pull={false}
-          aria-label={clear}
-          onClick={onClear}
-          onPointerEnter={() => setClearing(true)}
-          onPointerLeave={() => setClearing(false)}
-          onFocus={(event: FocusEvent<HTMLElement>) => event.target.matches(':focus-visible') && setClearing(true)}
-          onBlur={() => setClearing(false)}
-          className={`${pill} ${clearing ? 'px-3.5!' : 'px-2.5!'}`}
-        >
-          <Reveal shown={!clearing}>
-            <svg {...icon}>
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </Reveal>
-          <Reveal shown={clearing}>{clear}</Reveal>
-        </GlassButton>
+        </Reaching.Provider>
       </div>
     </div>
   )

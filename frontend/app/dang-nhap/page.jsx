@@ -12,6 +12,7 @@ import { GlassCheckbox } from '@/components/common/GlassCheckbox';
 import { BrandGlassButton } from '@/components/common/BrandButton';
 import { toast } from '@/components/liquid-glass/glass-toast';
 import { CheckIcon } from '@/components/common/Icons';
+import { getSessionInfo } from '@/services/authApi';
 
 // Đổi cho khớp backend của bạn. Hai endpoint dự kiến: POST /auth/login và POST /auth/register
 const API_BASE_URL =
@@ -151,8 +152,22 @@ export default function AuthPage() {
         password: login.password,
         rememberMe: login.remember,
       });
+
+      // Đưa từng vai trò về đúng khu vực của mình: quản trị vào tổng quan,
+      // nhân viên vào ngay lịch chiếu, khách hàng về trang được yêu cầu trước đó.
+      const session = await getSessionInfo().catch(() => null);
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const safeNext =
+        nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')
+          ? nextParam
+          : null;
+
+      let target = safeNext ?? '/';
+      if (session?.isAdmin) target = '/quan-ly';
+      else if (session?.isStaff) target = '/quan-ly/suat-chieu';
+
       toast.success('Đăng nhập thành công', { description: 'Chào mừng bạn trở lại Seenema.' });
-      router.push('/');
+      router.push(target);
     } catch (err) {
       setLoginBanner({ tone: 'error', message: err.message });
       throw err;

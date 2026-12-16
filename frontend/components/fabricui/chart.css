@@ -1,0 +1,209 @@
+/*
+ * Charts — line / area and bar (chart.js), and the card they sit in.
+ *
+ *   <section class="ch-card">
+ *     <header class="ch-head"> title, figure, delta, legend or range </header>
+ *     <div class="ch-plot" id="…"></div>       chart.js fills it
+ *
+ * A plain card; values and dates in small pills; series colours only on
+ * marks (lines, bars, dots, keys), never on text. Pills and the range control
+ * follow the roundness rule (40% of the height).
+ */
+/* Bản đồ token Fabric Kit sang token của site, để biểu đồ theo theme sáng/tối. */
+.fui-chart {
+  --fabric-surface: var(--color-bg-tertiary);
+  --fabric-page: var(--color-bg-tertiary);
+  --fabric-text: var(--color-text-primary);
+  --fabric-text-mid: var(--color-text-secondary);
+  --fabric-text-dim: var(--color-text-tertiary);
+  --fabric-text-rgb: 29 29 31;
+  --fabric-success: var(--color-system-success);
+  --fabric-success-rgb: 36 138 61;
+  --fabric-edge: inset 0 0 0 1px var(--color-border-separator);
+  --fabric-radius: var(--radius-lg);
+  --fabric-roundness: 0.4;
+  --fabric-ring: 0 0 0 2px var(--color-focus-ring);
+  --fabric-focus: 2px solid var(--color-brand-primary);
+  --fabric-ease-out: var(--ease-out);
+}
+:root[data-theme="dark"] .fui-chart {
+  --fabric-text-rgb: 245 245 247;
+  --fabric-success-rgb: 48 209 88;
+}
+
+.ch-card:where(.fui-chart, .fui-chart *) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px 16px;
+  background: var(--fabric-surface);
+  border-radius: var(--fabric-radius);
+  box-shadow: var(--fabric-edge);
+  min-width: 0;
+}
+.ch-head:where(.fui-chart, .fui-chart *) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.ch-title:where(.fui-chart, .fui-chart *) { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; line-height: 18px; color: var(--fabric-text-mid); }
+.ch-figure:where(.fui-chart, .fui-chart *) { margin: 8px 0 0; font-size: 30px; font-weight: 500; line-height: 34px; letter-spacing: -0.02em; color: var(--fabric-text); }
+.ch-figure--hero:where(.fui-chart, .fui-chart *) { font-size: 48px; line-height: 52px; letter-spacing: -0.035em; }
+.ch-figure small:where(.fui-chart, .fui-chart *) { font-size: 0.5em; font-weight: 400; letter-spacing: 0; color: var(--fabric-text-dim); margin-left: 4px; }
+.ch-delta:where(.fui-chart, .fui-chart *) { white-space: nowrap; display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12.5px; line-height: 16px; color: var(--fabric-text-dim); }
+.ch-delta b:where(.fui-chart, .fui-chart *) { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px 0 6px; border-radius: calc(22px * var(--fabric-roundness)); background: rgb(var(--fabric-success-rgb) / 0.1); font-weight: 500; color: var(--fabric-success); }
+.ch-delta .icon:where(.fui-chart, .fui-chart *) { width: 13px; height: 13px; color: inherit; }
+
+/* legend: a short colour key per series; the names stay in text colours */
+.ch-legend:where(.fui-chart, .fui-chart *) { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--fabric-text-mid); }
+.ch-legend li:where(.fui-chart, .fui-chart *) { display: flex; align-items: center; gap: 6px; }
+.ch-legend i:where(.fui-chart, .fui-chart *) { flex: none; width: 4px; height: 12px; border-radius: 2px; }
+
+/* range: a small segmented control, the pill slides (plain motion) */
+.ch-range:where(.fui-chart, .fui-chart *) { position: relative; display: inline-flex; padding: 3px; background: var(--fabric-surface); border-radius: calc(34px * var(--fabric-roundness)); box-shadow: var(--fabric-edge); }   /* the Segmented control, compact */
+.ch-range button:where(.fui-chart, .fui-chart *) {
+  all: unset;
+  position: relative;
+  z-index: 1;
+  width: 42px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fabric-text-dim);
+  cursor: pointer;
+  transition: color 150ms ease-out;
+}
+.ch-range button[aria-pressed="true"]:where(.fui-chart, .fui-chart *) { color: var(--fabric-page); }
+.ch-range button:focus-visible:where(.fui-chart, .fui-chart *) { outline: var(--fabric-focus); outline-offset: -2px; border-radius: 11px; }
+.ch-range__pill:where(.fui-chart, .fui-chart *) {   /* moved by goo-slide.js, like the Segmented pill */
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  border-radius: calc(28px * var(--fabric-roundness));
+  background: var(--fabric-text);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-range button:not([aria-pressed="true"]):hover:where(.fui-chart, .fui-chart *) { color: var(--fabric-text); }
+}
+
+/* ---------- the plot ---------- */
+.ch-plot:where(.fui-chart, .fui-chart *) { position: relative; flex: none; height: 260px; outline: none; }
+.ch-plot:focus-visible:where(.fui-chart, .fui-chart *) { box-shadow: var(--fabric-ring); border-radius: 12px; }
+.ch-fill:where(.fui-chart, .fui-chart *), .ch-svg:where(.fui-chart, .fui-chart *) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ch-svg:where(.fui-chart, .fui-chart *) { overflow: visible; }
+/* the glow round the crosshair: fades in on hover, out on leave */
+.ch-glow:where(.fui-chart, .fui-chart *) { opacity: 0; transition: opacity 220ms ease-out; }
+.ch-glow[data-on]:where(.fui-chart, .fui-chart *) { opacity: 1; }
+/* the lines are solid (the text colour mixed into the card), not see-through: where two cross,
+   the top one simply covers the other, with no darker knot at the crossing */
+.ch-grid:where(.fui-chart, .fui-chart *) { stroke: color-mix(in srgb, var(--fabric-text) 5%, var(--fabric-surface)); stroke-width: 1; }
+.ch-base:where(.fui-chart, .fui-chart *) { stroke: color-mix(in srgb, var(--fabric-text) 12%, var(--fabric-surface)); stroke-width: 1; }
+.ch-line:where(.fui-chart, .fui-chart *) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* value and date pills */
+.ch-axis:where(.fui-chart, .fui-chart *) { position: absolute; inset: 0; pointer-events: none; }
+.ch-pill:where(.fui-chart, .fui-chart *) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 24px;
+  padding: 0 9px;
+  display: grid;
+  place-items: center;
+  border-radius: calc(24px * var(--fabric-roundness));
+  background: rgb(var(--fabric-text-rgb) / 0.05);
+  box-shadow: var(--fabric-edge);
+  font-size: 11.5px;
+  color: var(--fabric-text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.ch-pill--y:where(.fui-chart, .fui-chart *) { min-width: 54px; }
+/* the same width for short labels (Mon, Wed, Fri), so pills spaced evenly
+   have even gaps */
+.ch-pill--x:where(.fui-chart, .fui-chart *) { min-width: 38px; padding: 0 6px; }
+.ch-pill[data-on]:where(.fui-chart, .fui-chart *) { background: rgb(var(--fabric-text-rgb) / 0.12); color: var(--fabric-text); }
+
+/* crosshair and dots: each dot carries a ring in the card colour */
+.ch-cross:where(.fui-chart, .fui-chart *) { stroke: color-mix(in srgb, var(--fabric-text) 28%, var(--fabric-surface)); stroke-width: 1; opacity: 0; transition: opacity 150ms ease-out; }
+.ch-dots:where(.fui-chart, .fui-chart *) { opacity: 0; transition: opacity 150ms ease-out; }
+.ch-dot:where(.fui-chart, .fui-chart *) { stroke: var(--fabric-surface); stroke-width: 3; }
+.ch-plot[data-hover] :is(.ch-cross, .ch-dots):where(.fui-chart, .fui-chart *) { opacity: 1; }
+
+/* the popup: the value of each line at the crosshair, riding just above it */
+.ch-pop:where(.fui-chart, .fui-chart *) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 10px 14px 11px;
+  background: rgb(38 38 38 / 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  box-shadow: var(--fabric-edge);
+  white-space: nowrap;
+  pointer-events: none;
+  transition: transform 200ms var(--fabric-ease-out);
+}
+.ch-pop__head:where(.fui-chart, .fui-chart *) { margin-bottom: 6px; font-size: 11.5px; line-height: 14px; color: var(--fabric-text-dim); }
+.ch-pop__row:where(.fui-chart, .fui-chart *) { display: flex; align-items: center; gap: 8px; font-size: 12.5px; line-height: 20px; }
+.ch-pop__dot:where(.fui-chart, .fui-chart *) { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.ch-pop__value:where(.fui-chart, .fui-chart *) { min-width: 54px; font-size: 14px; font-weight: 500; color: var(--fabric-text); font-variant-numeric: tabular-nums; }
+.ch-pop__name:where(.fui-chart, .fui-chart *) { color: var(--fabric-text-dim); }
+
+/* the tooltip: date, then a key, name and right-aligned value per series */
+.ch-tip:where(.fui-chart, .fui-chart *) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 150px;
+  padding: 12px 14px;
+  background: rgb(38 38 38 / 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  box-shadow: var(--fabric-edge);
+  font-size: 12.5px;
+  line-height: 18px;
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 140ms ease-out, transform 180ms var(--fabric-ease-out);
+}
+.ch-plot[data-hover] .ch-tip:where(.fui-chart, .fui-chart *) { opacity: 1; }
+.ch-tip--compact:where(.fui-chart, .fui-chart *) { min-width: 0; padding: 9px 12px; border-radius: 13px; }
+.ch-tip--compact .ch-tip__head:where(.fui-chart, .fui-chart *) { margin-bottom: 4px; }
+.ch-tip__head:where(.fui-chart, .fui-chart *) { margin-bottom: 8px; font-size: 11.5px; color: var(--fabric-text-dim); }
+.ch-tip__row:where(.fui-chart, .fui-chart *) { display: grid; grid-template-columns: 4px 1fr auto; align-items: center; gap: 10px; }
+.ch-tip__row + .ch-tip__row:where(.fui-chart, .fui-chart *) { margin-top: 6px; }
+.ch-tip__key:where(.fui-chart, .fui-chart *) { width: 4px; height: 14px; border-radius: 2px; }
+.ch-tip__name:where(.fui-chart, .fui-chart *) { color: var(--fabric-text-mid); }
+.ch-tip__value:where(.fui-chart, .fui-chart *) { color: var(--fabric-text); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* bars */
+.ch-bar:where(.fui-chart, .fui-chart *) { opacity: 0.85; transition: opacity 150ms ease-out; }
+.ch-plot[data-hover] .ch-bar[data-on]:where(.fui-chart, .fui-chart *) { opacity: 1; }
+.ch-cap:where(.fui-chart, .fui-chart *) { opacity: 0.9; transition: opacity 150ms ease-out; }
+.ch-plot[data-hover] .ch-bar:where(.fui-chart, .fui-chart *) { opacity: 0.3; }
+.ch-plot[data-hover] .ch-cap:where(.fui-chart, .fui-chart *) { opacity: 0.3; }
+.ch-plot[data-hover] :is(.ch-bar, .ch-cap)[data-on]:where(.fui-chart, .fui-chart *) { opacity: 1; }
+
+/* the numbers, for screen readers */
+.ch-table:where(.fui-chart, .fui-chart *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-tip:where(.fui-chart, .fui-chart *), .ch-range__pill:where(.fui-chart, .fui-chart *), .ch-pop:where(.fui-chart, .fui-chart *) { transition-duration: 0ms; }
+}
+
+/* light: the hover cards are white cards */
+[data-theme="light"] .ch-pop:where(.fui-chart, .fui-chart *),
+[data-theme="light"] .ch-tip:where(.fui-chart, .fui-chart *) { background: var(--fabric-card); box-shadow: var(--fabric-edge); }
+
+/* light: the labels invert against whatever is under them
+   (dark on the track, light on the pill), so one never vanishes as the pill slides under it */
+[data-theme="light"] .ch-range button:where(.fui-chart, .fui-chart *) { color: #fff; mix-blend-mode: difference; opacity: 0.5; transition: opacity 150ms ease-out; }
+[data-theme="light"] .ch-range button[aria-pressed="true"]:where(.fui-chart, .fui-chart *) { color: #fff; opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  [data-theme="light"] .ch-range button:not([aria-pressed="true"]):hover:where(.fui-chart, .fui-chart *) { color: #fff; opacity: 0.85; }
+}

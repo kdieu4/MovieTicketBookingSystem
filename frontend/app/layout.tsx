@@ -4,6 +4,9 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import ClickSpark from "@/components/common/ClickSpark";
 import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 import "glisse/styles.css";
+// Nền tảng CSS của Fabric Kit (token --fabric-*, .fui, bố cục .cloth…) cần có
+// trên mọi trang, không chỉ trang dùng chart/calendar.
+import "@/components/fabricui/theme.css";
 import "./globals.css";
 
 // Một typeface cho cả site: hỗ trợ đầy đủ dấu tiếng Việt và giữ được độ đậm ở cỡ nhỏ.

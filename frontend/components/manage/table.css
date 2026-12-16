@@ -1,0 +1,164 @@
+/*
+ * Bảng dữ liệu quản lý: Fabric Kit DataTable khoác ngoài, ô dữ liệu vẫn do React
+ * của trang vẽ (portal vào từng ô). Phần dưới đây là bản đồ token Fabric Kit
+ * sang token của site để bảng theo theme sáng/tối, và vài chỉnh sửa cho khớp
+ * kiểu chữ của site.
+ */
+
+.manage-dt {
+  --fabric-card: var(--color-bg-tertiary);
+  --fabric-surface: var(--color-bg-secondary);
+  --fabric-page: var(--color-bg-secondary);
+  --fabric-raised: var(--color-fill-quaternary);
+  --fabric-text: var(--color-text-primary);
+  --fabric-text-mid: var(--color-text-primary);
+  --fabric-text-dim: var(--color-text-secondary);
+  --fabric-text-rgb: 29 29 31;
+  --fabric-edge: inset 0 0 0 1px var(--color-border-separator);
+  --fabric-radius: var(--radius-lg);
+  --fabric-roundness: 0.4;
+  --fabric-ring: 0 0 0 2px var(--color-focus-ring);
+  --fabric-focus: 2px solid var(--color-brand-primary);
+  --fabric-ease-out: var(--ease-out);
+}
+
+:root[data-theme='dark'] .manage-dt {
+  --fabric-text-rgb: 245 245 247;
+}
+
+.manage-dt .dt {
+  overflow: hidden;
+}
+
+.manage-dt .dt__clip {
+  overflow-x: auto;
+  border-radius: var(--fabric-radius);
+}
+
+.manage-dt .dt__table {
+  table-layout: auto;
+  min-width: var(--manage-table-min, 0px);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.manage-dt .dt__table th {
+  height: 44px;
+  padding: 0 20px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.manage-dt .dt__table td {
+  height: 64px;
+  padding: 0 20px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.manage-dt .dt__table th:first-child,
+.manage-dt .dt__table td:first-child {
+  padding-left: 20px;
+}
+
+.manage-dt .dt__table th:last-child,
+.manage-dt .dt__table td:last-child {
+  padding-right: 20px;
+}
+
+.manage-dt .dt__table tbody tr:hover {
+  background: var(--color-fill-quaternary);
+}
+
+/* Trang quản lý tự vẽ trạng thái rỗng, nên ẩn dòng rỗng mặc định của Fabric Kit;
+   chân bảng (tổng số dòng + nút chuyển trang) chỉ ẩn khi đang tải hoặc rỗng. */
+.manage-dt tr.dt__empty {
+  display: none;
+}
+
+.manage-dt--loading .dt__foot,
+.manage-dt--empty .dt__foot {
+  display: none;
+}
+
+.manage-dt .dt__gap {
+  min-width: 20px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--fabric-text-dim);
+  font-size: 12.5px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Menu thao tác của bảng (Fabric Kit ContextMenu render ở body, ngoài .manage-dt):
+   ánh xạ token Fabric Kit sang token của site theo theme sáng/tối. */
+.cm.fui-context-menu {
+  --fabric-panel: var(--color-bg-tertiary);
+  --fabric-raised: var(--color-fill-tertiary);
+  --fabric-raised-hi: var(--color-fill-secondary);
+  --fabric-raised-press: var(--color-fill-secondary);
+  --fabric-text: var(--color-text-primary);
+  --fabric-text-mid: var(--color-text-secondary);
+  --fabric-text-dim: var(--color-text-tertiary);
+  --fabric-text-faint: rgba(0, 0, 0, 0.22);
+  --fabric-danger: var(--color-system-error);
+  --fabric-danger-rgb: 215 0 21;
+  --fabric-hairline: var(--color-border-separator);
+  --fabric-zone-focus: inset 0 0 0 1.5px var(--color-focus-ring);
+  --fabric-edge: inset 0 0 0 1px var(--color-border-separator);
+  --fabric-radius: var(--radius-lg);
+  --fabric-cell-radius: var(--radius-sm);
+  --fabric-ease-out: var(--ease-out);
+}
+
+:root[data-theme='dark'] .cm.fui-context-menu {
+  --fabric-text-faint: rgba(255, 255, 255, 0.28);
+  --fabric-danger-rgb: 255 69 58;
+}
+
+/* Chọn nhiều dòng: cột checkbox của Fabric Kit và thanh hành động nổi ở đáy màn hình. */
+.manage-dt .dt__table .dt__check {
+  width: 22px;
+  padding-right: 4px;
+}
+
+.manage-dt .dt__table .dt__check .gc {
+  vertical-align: middle;
+}
+
+/* Thanh nổi render qua portal vào body (thoát .page-enter có transform). */
+.manage-dt.bulk-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 55;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  translate: -50% 0;
+}
+
+.manage-dt.bulk-dock .dt-bulk {
+  position: static;
+  width: max-content;
+  max-width: 100%;
+  translate: none;
+  pointer-events: auto;
+}
+
+.manage-dt.bulk-dock .dt-bulk__body {
+  box-shadow:
+    var(--fabric-edge),
+    0 14px 34px -12px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme='dark'] .manage-dt.bulk-dock .dt-bulk__body {
+  box-shadow:
+    var(--fabric-edge),
+    0 16px 36px -12px rgba(0, 0, 0, 0.6);
+}
