@@ -10,10 +10,17 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 /**
@@ -65,6 +72,34 @@ public class GlobalExceptionHandler {
             NoResourceFoundException ex, HttpServletRequest request) {
         return ErrorResponseFactory.build(
                 HttpStatus.NOT_FOUND, "Không tìm thấy đường dẫn yêu cầu", request);
+    }
+
+    /** Sai HTTP method: 405 kem header Allow liet ke method duoc phep. */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        ResponseEntity<ErrorResponse> response = ErrorResponseFactory.build(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "Phương thức " + ex.getMethod() + " không được hỗ trợ cho đường dẫn này",
+                request);
+
+        Set<HttpMethod> supported = ex.getSupportedHttpMethods();
+        if (supported != null && !supported.isEmpty()) {
+            response.getHeaders().set(
+                    HttpHeaders.ALLOW,
+                    supported.stream().map(HttpMethod::name).sorted().collect(Collectors.joining(", ")));
+        }
+        return response;
+    }
+
+    /** Content-Type khong ho tro (vi du gui text/plain thay vi application/json). */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMediaTypeNotSupported(
+            HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+        return ErrorResponseFactory.build(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "Định dạng dữ liệu gửi lên không được hỗ trợ",
+                request);
     }
 
     @ExceptionHandler(Exception.class)

@@ -344,6 +344,61 @@ class RestfulApiSecurityTest {
                         "endpoint da bi xoa khoi controller"));
     }
 
+    /** Goi sai HTTP method: 405 + header Allow liet ke method duoc phep. */
+    @Test
+    void wrongMethodReturns405WithAllowHeader() {
+        MvcResult movie = perform(HttpMethod.PATCH, "/api/movies/1", null, token("ROLE_ADMIN"), null);
+        MvcResult seatHolds = perform(HttpMethod.PATCH, "/api/showtimes/1/seat-holds", null,
+                token("ROLE_USER"), null);
+
+        String movieAllow = movie.getResponse().getHeader(HttpHeaders.ALLOW);
+        String holdsAllow = seatHolds.getResponse().getHeader(HttpHeaders.ALLOW);
+
+        assertAll(
+                () -> assertEquals(HttpStatus.METHOD_NOT_ALLOWED.value(), movie.getResponse().getStatus(),
+                        "PATCH /api/movies/1"),
+                () -> org.junit.jupiter.api.Assertions.assertNotNull(movieAllow, "phai co header Allow"),
+                () -> org.junit.jupiter.api.Assertions.assertTrue(
+                        movieAllow.contains("GET") && movieAllow.contains("PUT")
+                                && movieAllow.contains("DELETE"),
+                        "Allow cua /api/movies/1: " + movieAllow),
+                () -> assertEquals(HttpStatus.METHOD_NOT_ALLOWED.value(), seatHolds.getResponse().getStatus(),
+                        "PATCH /api/showtimes/1/seat-holds"),
+                () -> org.junit.jupiter.api.Assertions.assertNotNull(holdsAllow, "phai co header Allow"),
+                () -> org.junit.jupiter.api.Assertions.assertTrue(
+                        holdsAllow.contains("POST") && holdsAllow.contains("DELETE"),
+                        "Allow cua seat-holds: " + holdsAllow));
+    }
+
+    /** Id sai kieu hoac thieu query bat buoc: 400 (khong phai 500). */
+    @Test
+    void invalidPathIdAndMissingQueryReturn400() {
+        MvcResult badId = perform(HttpMethod.GET, "/api/movies/abc", null, null, null);
+        MvcResult missingSessionId = perform(HttpMethod.DELETE,
+                "/api/showtimes/1/seat-holds?seatIds=1", null, null, null);
+        MvcResult missingKeyword = perform(HttpMethod.GET, "/api/movies/search", null, null, null);
+
+        assertAll(
+                () -> assertEquals(HttpStatus.BAD_REQUEST.value(), badId.getResponse().getStatus(),
+                        "GET /api/movies/abc"),
+                () -> assertEquals(HttpStatus.BAD_REQUEST.value(), missingSessionId.getResponse().getStatus(),
+                        "thieu sessionId"),
+                () -> assertEquals(HttpStatus.BAD_REQUEST.value(), missingKeyword.getResponse().getStatus(),
+                        "thieu q"));
+    }
+
+    /** Content-Type khong ho tro (text/plain): 415. */
+    @Test
+    void unsupportedMediaTypeReturns415() throws Exception {
+        MvcResult result = mockMvc.perform(request(HttpMethod.POST, "/api/movies")
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("title=Phim")
+                .header(HttpHeaders.AUTHORIZATION, token("ROLE_ADMIN")))
+                .andReturn();
+
+        assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE.value(), result.getResponse().getStatus());
+    }
+
     /** Duong dan khong ton tai phai la 404 (khong bi handler Exception.class bien thanh 500). */
     @Test
     void unknownPathReturnsNotFoundWithErrorBody() throws Exception {
