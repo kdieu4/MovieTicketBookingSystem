@@ -1,0 +1,140 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+MTBS - TH6 Tich hop dich vu
+
+Folder 01 - Provider API movie-service
+Sub-folder P-01 Provider trả danh sách suất chiếu - 200
+
+  GET http://localhost:8083/api/showtimes [200 OK, 1.04 MB, 5.2 s]
+  Pass  Provider trả 200
+  Pass  Trả về mảng suất chiếu
+  Pass  Mỗi suất chiếu có showtimeId, movieId, basePrice
+
+Sub-folder SETUP-FIX-01 Chọn suất chiếu và ghế trống
+
+  GET http://localhost:8083/api/showtimes [200 OK, 1.04 MB, 4.6 s]
+  Pass  Provider trả về danh sách suất chiếu
+  GET http://localhost:8083/api/showtimes/55801/seats [errored]
+     Could not read response data.
+  Pass  Tìm được suất chiếu còn ghế trống
+
+Sub-folder P-02 Provider trả trạng thái ghế - 200
+
+  GET http://localhost:8083/api/showtimes/55801/seats [200 OK, 799 B, 623 ms]
+  Pass  Provider trả 200
+  Pass  Ghế mục tiêu còn trống
+
+Sub-folder P-03 Provider giữ ghế - 201
+
+  POST http://localhost:8083/api/showtimes/55801/seat-holds [201 Created, 584 B, 384 ms]
+  Pass  Giữ ghế thành công
+  Pass  Trả về hạn giữ ghế
+  Pass  Đúng ghế đã giữ
+
+Sub-folder P-04 Provider đánh dấu ghế đang bị giữ - 200
+
+  GET http://localhost:8083/api/showtimes/55801/seats [200 OK, 832 B, 186 ms]
+  Pass  Provider trả 200
+  Pass  Ghế có hạn giữ chỗ
+  Pass  Người khác thấy ghế không còn trống
+  Pass  Ghế đang bị giữ chứ chưa bán
+
+Sub-folder P-05 Internal API từ chối khi thiếu key - 401
+
+  POST http://localhost:8083/api/internal/showtimes/55801/seat-claims [401 Unauthorized, 617 B, 33 ms]
+  Pass  Thiếu X-Internal-Api-Key thì bị chặn
+  Pass  Không lộ thông tin nội bộ
+
+Sub-folder P-06 Internal API xác nhận ghế khi có key - 200
+
+  POST http://localhost:8083/api/internal/showtimes/55801/seat-claims [200 OK, 554 B, 378 ms]
+  Pass  Xác nhận ghế thành công
+  Pass  Provider tính đúng tiền theo giá suất chiếu
+  Pass  Trả về hạn giữ chỗ
+
+Sub-folder P-07 Internal API nhả ghế khi có key - 204
+
+  DELETE http://localhost:8083/api/internal/showtimes/55801/seat-claims/963743 [204 No Content, 349 B, 188 ms]
+  Pass  Nhả ghế thành công
+
+Sub-folder P-08 Provider trả ghế về trống sau khi nhả - 200
+
+  GET http://localhost:8083/api/showtimes/55801/seats [200 OK, 799 B, 186 ms]
+  Pass  Provider trả 200
+  Pass  Ghế không còn bị giữ
+  Pass  Ghế chưa bán
+
+Sub-folder P-09a Giữ ghế lại trước khi chốt - 201
+
+  POST http://localhost:8083/api/showtimes/55801/seat-holds [201 Created, 584 B, 275 ms]
+  Pass  Giữ lại ghế thành công
+  Pass  Có hạn giữ ghế
+
+Sub-folder P-09b Internal API từ chối sessionId sai - 409
+
+  POST http://localhost:8083/api/internal/showtimes/55801/seat-confirmations [409 Conflict, 689 B, 393 ms]
+  Pass  sessionId sai bị từ chối 409
+  Pass  Có thông báo lỗi, không có stack trace
+
+Sub-folder P-09c Internal API xác nhận ghế đã thanh toán khi có key - 200
+
+  POST http://localhost:8083/api/internal/showtimes/55801/seat-confirmations [200 OK, 508 B, 296 ms]
+  Pass  Chốt ghế thành công
+  Pass  Đúng ghế đã chốt
+  Pass  Đã chốt thì không còn hạn giữ chỗ
+
+Sub-folder P-10 Chọn ghế trống thứ hai cho kiểm tra nhả ghế - 200
+
+  GET http://localhost:8083/api/showtimes/55801/seats [200 OK, 810 B, 270 ms]
+  Pass  Provider trả 200
+  Pass  Tìm được ghế trống khác cho bài kiểm tra nhả ghế
+
+Sub-folder P-11 Giữ ghế thứ hai trước khi nhả - 201
+
+  POST http://localhost:8083/api/showtimes/55801/seat-holds [201 Created, 584 B, 273 ms]
+  Pass  Giữ ghế thứ hai thành công
+  Pass  Có hạn giữ ghế
+
+Sub-folder P-12 Nhả ghế công khai - 204
+
+  DELETE http://localhost:8083/api/showtimes/55801/seat-holds?seatIds=8232&sessionId=th6-1797393183101-32777 [204 No Content, 349 B, 275 ms]
+  Pass  Nhả ghế trả 204
+  Pass  204 không có body
+
+Sub-folder P-13 Ghế thứ hai trống lại sau khi nhả - 200
+
+  GET http://localhost:8083/api/showtimes/55801/seats [200 OK, 810 B, 186 ms]
+  Pass  Provider trả 200
+  Pass  Ghế thứ hai không còn bị giữ
+  Pass  Ghế thứ hai chưa bán
+  Pass  Ghế thứ hai không còn thuộc phiên của tôi
+
+-------------------------------------------------------------------------
+|                         |             executed |               failed |
+--------------------------+----------------------+-----------------------
+|              iterations |                    1 |                    0 |
+--------------------------+----------------------+-----------------------
+|                requests |                   16 |                    0 |
+--------------------------+----------------------+-----------------------
+|            test-scripts |                   16 |                    0 |
+--------------------------+----------------------+-----------------------
+|      prerequest-scripts |                   16 |                    0 |
+--------------------------+----------------------+-----------------------
+|              assertions |                   40 |                    0 |
+-------------------------------------------------------------------------
+| total run duration: 19.5 s                                            |
+-------------------------------------------------------------------------
+| total data received: 2.09 MB (approx)                                 |
+-------------------------------------------------------------------------
+| average response time: 868 ms [min: 33 ms, max: 5.2 s, s.d.: 1559 ms] |
+-------------------------------------------------------------------------
+
+A new version of Postman CLI is available (v1.99.0). Refer https://go.pstmn.io/cli-release-notes for changelogs.
+To update your Postman CLI, run:
+
+postman update
+
