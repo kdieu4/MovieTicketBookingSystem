@@ -1,0 +1,55 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+MTBS - Kiem tra 2.2 Tich hop va tieu thu dich vu
+
+Folder 01 - Provider API movie-service
+Sub-folder P-01 Provider trả danh sách suất chiếu - 200
+
+  GET http://localhost:8083/api/showtimes [200 OK, 1.04 MB, 5.4 s]
+  Pass  Provider trả 200
+  Pass  Trả về mảng suất chiếu
+  Pass  Mỗi suất chiếu có showtimeId, movieId, basePrice
+
+Sub-folder P-02 Provider trả trạng thái ghế - 200
+
+  GET http://localhost:8083/api/showtimes/55801/seats [200 OK, 799 B, 690 ms]
+  Pass  Provider trả 200
+  Pass  Trả về mảng ghế
+  Pass  Mỗi ghế có id và trạng thái bán
+  Pass  Còn ít nhất một ghế trống để test
+
+Sub-folder P-03 Provider báo 404 khi suất chiếu không tồn tại
+
+  GET http://localhost:8083/api/showtimes/99999999 [404 Not Found, 636 B, 215 ms]
+  Pass  Provider trả 404
+  Pass  Body có thông báo lỗi, không có stack trace
+
+Sub-folder P-04 Internal API từ chối khi thiếu key - 401
+
+  POST http://localhost:8083/api/internal/showtimes/55801/seat-claims [401 Unauthorized, 618 B, 133 ms]
+  Pass  Thiếu X-Internal-Api-Key thì bị chặn
+  Pass  Không lộ thông tin nội bộ
+
+-------------------------------------------------------------------------
+|                         |             executed |               failed |
+--------------------------+----------------------+-----------------------
+|              iterations |                    1 |                    0 |
+--------------------------+----------------------+-----------------------
+|                requests |                    4 |                    0 |
+--------------------------+----------------------+-----------------------
+|            test-scripts |                    4 |                    0 |
+--------------------------+----------------------+-----------------------
+|      prerequest-scripts |                    3 |                    0 |
+--------------------------+----------------------+-----------------------
+|              assertions |                   11 |                    0 |
+-------------------------------------------------------------------------
+| total run duration: 9.2 s                                             |
+-------------------------------------------------------------------------
+| total data received: 1.04 MB (approx)                                 |
+-------------------------------------------------------------------------
+| average response time: 1616 ms [min: 133 ms, max: 5.4 s, s.d.: 2.2 s] |
+-------------------------------------------------------------------------

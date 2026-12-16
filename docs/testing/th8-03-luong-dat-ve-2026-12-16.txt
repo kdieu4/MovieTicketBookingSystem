@@ -1,0 +1,72 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+MTBS - TH8 Trien khai va Van hanh
+
+Folder 03 - Luong dat ve
+Sub-folder SETUP-01 Đăng nhập CUSTOMER
+
+  POST http://localhost:8080/auth/login [200 OK, 1022 B, 406 ms]
+  Pass  Setup: đăng nhập CUSTOMER
+  Pass  Setup: lấy được accessToken
+
+Sub-folder SETUP-FIX-01 Chọn suất chiếu và ghế trống
+
+  GET http://localhost:8080/api/showtimes [200 OK, 1.04 MB, 4.2 s]
+  Pass  Đi qua Gateway tới được movie-service
+  GET http://localhost:8080/api/showtimes/55801/seats [errored]
+     Could not read response data.
+  Pass  Tìm được suất chiếu còn ghế trống
+
+Sub-folder D-01 Giữ ghế qua Gateway - 201
+
+  POST http://localhost:8080/api/showtimes/55801/seat-holds [201 Created, 614 B, 277 ms]
+  Pass  Giữ ghế thành công
+  Pass  Có hạn giữ ghế
+
+Sub-folder D-02 Tạo đơn trong môi trường Docker - 201
+
+  POST http://localhost:8080/api/bookings [201 Created, 632 B, 1638 ms]
+  Pass  Booking Service gọi được User Service và Movie Service trong Docker network
+  Pass  Đơn ở trạng thái PENDING
+  Pass  Số tiền lấy từ Movie Service
+  Pass  Hạn giữ ghế lấy từ Movie Service
+
+Sub-folder D-03 Đọc lại đơn đã lưu trong database - 200
+
+  GET http://localhost:8080/api/bookings/282 [200 OK, 625 B, 284 ms]
+  Pass  Đọc lại được đơn vừa tạo
+  Pass  Đơn đúng bản ghi đã lưu
+  Pass  Số tiền không đổi
+
+Sub-folder D-04 Instance nào vừa xử lý request - 200
+
+  GET http://localhost:8080/api/instance-info [200 OK, 503 B, 27 ms]
+  Pass  Gọi được endpoint chẩn đoán
+  Pass  Trả về instance đang phục vụ
+  -
+  | 'Request do instance movie-service:8083 xử lý'
+  -
+
+--------------------------------------------------------------------------
+|                         |              executed |               failed |
+--------------------------+-----------------------+-----------------------
+|              iterations |                     1 |                    0 |
+--------------------------+-----------------------+-----------------------
+|                requests |                     6 |                    0 |
+--------------------------+-----------------------+-----------------------
+|            test-scripts |                     6 |                    0 |
+--------------------------+-----------------------+-----------------------
+|      prerequest-scripts |                     5 |                    0 |
+--------------------------+-----------------------+-----------------------
+|              assertions |                    15 |                    0 |
+--------------------------------------------------------------------------
+| total run duration: 9.2 s                                              |
+--------------------------------------------------------------------------
+| total data received: 1.04 MB (approx)                                  |
+--------------------------------------------------------------------------
+| average response time: 1150 ms [min: 27 ms, max: 4.2 s, s.d.: 1487 ms] |
+--------------------------------------------------------------------------

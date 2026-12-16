@@ -1,0 +1,123 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+MTBS - TH8 Trien khai va Van hanh
+
+Folder 05 - Thanh toan va trang thai
+Sub-folder SETUP-01 Đăng nhập CUSTOMER
+
+  POST http://localhost:8080/auth/login [200 OK, 1022 B, 433 ms]
+  Pass  Setup: đăng nhập CUSTOMER
+  Pass  Setup: lấy được accessToken
+
+Sub-folder SETUP-FIX-01 Chọn suất chiếu và ghế trống cho đơn thất bại
+
+  GET http://localhost:8080/api/showtimes [200 OK, 1.04 MB, 4.4 s]
+  Pass  Đi qua Gateway tới được movie-service
+  GET http://localhost:8080/api/showtimes/55801/seats [errored]
+     Could not read response data.
+  Pass  Tìm được suất chiếu còn ghế trống
+
+Sub-folder P-01 Giữ ghế cho đơn thất bại qua Gateway - 201
+
+  POST http://localhost:8080/api/showtimes/55801/seat-holds [201 Created, 614 B, 279 ms]
+  Pass  Giữ ghế thành công
+  Pass  Có hạn giữ ghế
+
+Sub-folder P-02 Tạo đơn chờ thanh toán trong Docker - 201
+
+  POST http://localhost:8080/api/bookings [201 Created, 632 B, 1661 ms]
+  Pass  Tạo được đơn
+  Pass  Đơn ở trạng thái PENDING
+  Pass  Số tiền lấy từ Movie Service
+
+Sub-folder P-03 Thanh toán mô phỏng thất bại - 200
+
+  POST http://localhost:8080/api/v1/payments/mock [200 OK, 514 B, 1158 ms]
+  Pass  Payment Service ghi nhận FAILED
+  Pass  Trạng thái giao dịch FAILED
+
+Sub-folder P-04 Chờ Consumer bù trừ sự kiện thất bại
+
+  GET http://localhost:8080/api/bookings/283 [200 OK, 634 B, 381 ms]
+  Pass  Đọc được đơn sau khi chờ
+
+Sub-folder P-05 Đơn chuyển PAYMENT_FAILED sau sự kiện - 200
+
+  GET http://localhost:8080/api/bookings/283 [200 OK, 634 B, 284 ms]
+  Pass  Đọc được đơn
+  Pass  Consumer cập nhật PAYMENT_FAILED
+
+Sub-folder P-06 Giao dịch thất bại được lưu trong database - 200
+
+  GET http://localhost:8080/api/v1/payments/booking/283 [200 OK, 485 B, 516 ms]
+  Pass  Tra được giao dịch
+  Pass  Giao dịch FAILED
+
+Sub-folder SETUP-FIX-02 Chọn suất chiếu và ghế trống cho đơn thanh toán
+
+  GET http://localhost:8080/api/showtimes [200 OK, 1.04 MB, 4.5 s]
+  Pass  Đi qua Gateway tới được movie-service
+  GET http://localhost:8080/api/showtimes/55801/seats [errored]
+     Could not read response data.
+  Pass  Tìm được suất chiếu còn ghế trống
+
+Sub-folder P-07 Giữ ghế cho đơn thanh toán qua Gateway - 201
+
+  POST http://localhost:8080/api/showtimes/55801/seat-holds [201 Created, 614 B, 281 ms]
+  Pass  Giữ ghế thành công
+  Pass  Có hạn giữ ghế
+
+Sub-folder P-08 Tạo đơn chờ thanh toán thành công - 201
+
+  POST http://localhost:8080/api/bookings [201 Created, 631 B, 1652 ms]
+  Pass  Tạo được đơn
+  Pass  Đơn ở trạng thái PENDING
+  Pass  Số tiền lấy từ Movie Service
+
+Sub-folder P-09 Thanh toán mô phỏng thành công - 200
+
+  POST http://localhost:8080/api/v1/payments/mock [200 OK, 515 B, 580 ms]
+  Pass  Payment Service ghi nhận SUCCESS
+  Pass  Trạng thái giao dịch SUCCESS
+  Pass  Có mã giao dịch
+
+Sub-folder P-10 Chờ Consumer xử lý sự kiện thanh toán
+
+  GET http://localhost:8080/api/bookings/284 [200 OK, 622 B, 382 ms]
+  Pass  Đọc được đơn sau khi chờ
+
+Sub-folder P-11 Đơn chuyển PAID sau sự kiện - 200
+
+  GET http://localhost:8080/api/bookings/284 [200 OK, 622 B, 286 ms]
+  Pass  Đọc được đơn
+  Pass  Consumer cập nhật PAID
+
+Sub-folder P-12 Giao dịch thành công được lưu trong database - 200
+
+  GET http://localhost:8080/api/v1/payments/booking/284 [200 OK, 486 B, 469 ms]
+  Pass  Tra được giao dịch
+  Pass  Giao dịch SUCCESS
+
+---------------------------------------------------------------------------
+|                         |              executed |                failed |
+--------------------------+-----------------------+------------------------
+|              iterations |                     1 |                     0 |
+--------------------------+-----------------------+------------------------
+|                requests |                    15 |                     0 |
+--------------------------+-----------------------+------------------------
+|            test-scripts |                    15 |                     0 |
+--------------------------+-----------------------+------------------------
+|      prerequest-scripts |                    15 |                     0 |
+--------------------------+-----------------------+------------------------
+|              assertions |                    31 |                     0 |
+---------------------------------------------------------------------------
+| total run duration: 27.3 s                                              |
+---------------------------------------------------------------------------
+| total data received: 2.09 MB (approx)                                   |
+---------------------------------------------------------------------------
+| average response time: 1153 ms [min: 279 ms, max: 4.5 s, s.d.: 1375 ms] |
+---------------------------------------------------------------------------

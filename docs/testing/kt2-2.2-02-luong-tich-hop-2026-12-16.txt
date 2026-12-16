@@ -1,0 +1,66 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+MTBS - Kiem tra 2.2 Tich hop va tieu thu dich vu
+
+Folder 02 - Luong tich hop thanh cong
+Sub-folder SETUP-01 Đăng nhập CUSTOMER
+
+  POST http://localhost:8080/auth/login [200 OK, 1022 B, 478 ms]
+  Pass  Setup: đăng nhập CUSTOMER
+  Pass  Setup: lấy được accessToken
+
+Sub-folder SETUP-FIX-01 Chọn suất chiếu và ghế trống
+
+  GET http://localhost:8083/api/showtimes [200 OK, 1.04 MB, 4.6 s]
+  Pass  Provider trả về danh sách suất chiếu
+  GET http://localhost:8083/api/showtimes/55801/seats [errored]
+     Could not read response data.
+  Pass  Tìm được suất chiếu còn ghế trống
+
+Sub-folder C-01 Giữ ghế qua Gateway - 201
+
+  POST http://localhost:8080/api/showtimes/55801/seat-holds [201 Created, 614 B, 533 ms]
+  Pass  Giữ ghế thành công
+  Pass  Có hạn giữ ghế do Provider trả về
+
+Sub-folder C-02 Consumer tạo đơn từ dữ liệu Provider - 201
+
+  POST http://localhost:8080/api/bookings [201 Created, 632 B, 2.4 s]
+  Pass  Consumer tạo đơn thành công
+  Pass  Đơn ở trạng thái PENDING
+  Pass  Đơn gắn đúng suất chiếu đã gửi
+  Pass  Đơn có đúng số ghế đã gửi
+  Pass  Số tiền do Provider tính, không phải Booking tự đặt
+  Pass  Hạn giữ ghế lấy từ kết quả Provider
+
+Sub-folder C-03 Đọc lại đơn đã lưu - 200
+
+  GET http://localhost:8080/api/bookings/281 [200 OK, 625 B, 499 ms]
+  Pass  Đọc được đơn vừa tạo
+  Pass  Đúng bookingId
+  Pass  Vẫn PENDING trước khi thanh toán
+  Pass  Số tiền được giữ nguyên khi đọc lại
+
+---------------------------------------------------------------------------
+|                         |              executed |                failed |
+--------------------------+-----------------------+------------------------
+|              iterations |                     1 |                     0 |
+--------------------------+-----------------------+------------------------
+|                requests |                     5 |                     0 |
+--------------------------+-----------------------+------------------------
+|            test-scripts |                     5 |                     0 |
+--------------------------+-----------------------+------------------------
+|      prerequest-scripts |                     5 |                     0 |
+--------------------------+-----------------------+------------------------
+|              assertions |                    16 |                     0 |
+---------------------------------------------------------------------------
+| total run duration: 12.1 s                                              |
+---------------------------------------------------------------------------
+| total data received: 1.04 MB (approx)                                   |
+---------------------------------------------------------------------------
+| average response time: 1719 ms [min: 478 ms, max: 4.6 s, s.d.: 1651 ms] |
+---------------------------------------------------------------------------
