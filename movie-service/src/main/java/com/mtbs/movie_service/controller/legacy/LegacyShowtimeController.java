@@ -24,6 +24,10 @@ import java.util.List;
  * <p>{@code /api/getShowtimeById} trung chuc nang voi {@code GET /api/showtimes/{id}}
  * nen chi duoc giu tam, khong co endpoint RESTful thay the rieng.
  *
+ * <p>{@code POST /api/confirmSeats} da bi xoa (khong co caller, la endpoint cong khai
+ * chot duoc ghe khong can thanh toan); thay the la
+ * {@code POST /api/internal/showtimes/{id}/seat-confirmations}.
+ *
  * @deprecated dung {@link ShowtimeController} ({@code /api/showtimes}). Se bi xoa o giai doan 5.
  */
 @Deprecated
@@ -88,19 +92,6 @@ public class LegacyShowtimeController {
             @RequestParam Long showtimeId,
             @Valid @RequestBody SeatActionRequest request) {
         SeatActionResponse response = showtimeService.releaseSeats(showtimeId, request);
-        return DeprecationSupport.deprecated(ResponseEntity.ok(response));
-    }
-
-    /**
-     * Chot ghe da thanh toan. Endpoint nay khong co caller nao; thay the la
-     * {@code POST /api/internal/showtimes/{id}/seat-confirmations} danh cho booking-service.
-     */
-    @Deprecated
-    @PostMapping("/confirmSeats")
-    public ResponseEntity<SeatActionResponse> confirmSeats(
-            @RequestParam Long showtimeId,
-            @Valid @RequestBody SeatActionRequest request) {
-        SeatActionResponse response = showtimeService.confirmSeats(showtimeId, request);
         return DeprecationSupport.deprecated(ResponseEntity.ok(response));
     }
 

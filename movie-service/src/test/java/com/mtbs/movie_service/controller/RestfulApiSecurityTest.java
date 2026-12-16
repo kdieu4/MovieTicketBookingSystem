@@ -323,8 +323,41 @@ class RestfulApiSecurityTest {
                 () -> assertLegacyOk(HttpMethod.GET, "/api/searchShowtimes?city=H%C3%A0%20N%E1%BB%99i", null, null),
                 () -> assertLegacyOk(HttpMethod.GET, "/api/getSeatsByShowtime?showtimeId=1", null, null),
                 () -> assertLegacyOk(HttpMethod.POST, "/api/holdSeats?showtimeId=1", SEAT_ACTION_BODY, null),
-                () -> assertLegacyOk(HttpMethod.POST, "/api/releaseSeats?showtimeId=1", SEAT_ACTION_BODY, null),
-                () -> assertLegacyOk(HttpMethod.POST, "/api/confirmSeats?showtimeId=1", SEAT_ACTION_BODY, null));
+                () -> assertLegacyOk(HttpMethod.POST, "/api/releaseSeats?showtimeId=1", SEAT_ACTION_BODY, null));
+    }
+
+    /**
+     * {@code POST /api/confirmSeats} da bi xoa: khong con duong cong khai nao chot duoc ghe.
+     * An danh goi vao chi con bi chan 401 vi khong con luat permitAll trong SecurityConfig.
+     */
+    @Test
+    void publicConfirmSeatsIsGone() {
+        MvcResult anonymous = perform(HttpMethod.POST, "/api/confirmSeats?showtimeId=1",
+                SEAT_ACTION_BODY, null, null);
+        MvcResult admin = perform(HttpMethod.POST, "/api/confirmSeats?showtimeId=1",
+                SEAT_ACTION_BODY, token("ROLE_ADMIN"), null);
+
+        assertAll(
+                () -> assertEquals(HttpStatus.UNAUTHORIZED.value(), anonymous.getResponse().getStatus(),
+                        "an danh khong con goi duoc /api/confirmSeats"),
+                () -> assertEquals(HttpStatus.NOT_FOUND.value(), admin.getResponse().getStatus(),
+                        "endpoint da bi xoa khoi controller"));
+    }
+
+    /** Duong dan khong ton tai phai la 404 (khong bi handler Exception.class bien thanh 500). */
+    @Test
+    void unknownPathReturnsNotFoundWithErrorBody() throws Exception {
+        // Can JWT vi "anyRequest().authenticated()" chan khach an danh truoc khi toi dispatcher.
+        MvcResult result = mockMvc.perform(request(HttpMethod.GET, "/api/khong-ton-tai")
+                .header(HttpHeaders.AUTHORIZATION, token("ROLE_USER")))
+                .andReturn();
+
+        assertEquals(HttpStatus.NOT_FOUND.value(), result.getResponse().getStatus());
+        assertEquals(MediaType.APPLICATION_JSON_VALUE, result.getResponse().getContentType());
+        String body = result.getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                body.contains("\"status\":404") && body.contains("Không tìm thấy đường dẫn yêu cầu"),
+                "body loi phai la ErrorResponse 404, nhan duoc: " + body);
     }
 
     private void assertLegacyOk(HttpMethod method, String path, String body, String authorization) {

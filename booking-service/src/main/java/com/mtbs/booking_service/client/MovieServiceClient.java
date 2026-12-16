@@ -42,7 +42,7 @@ public class MovieServiceClient {
     public ShowtimeResponse getShowtimeById(Long showtimeId) {
         try {
             return restClient.get()
-                    .uri("/api/getShowtimeById?id={id}", showtimeId)
+                    .uri("/api/showtimes/{id}", showtimeId)
                     .retrieve()
                     .body(ShowtimeResponse.class);
 
@@ -64,7 +64,7 @@ public class MovieServiceClient {
     public List<SeatResponse> getSeatsByShowtime(Long showtimeId) {
         try {
             return restClient.get()
-                    .uri("/api/getSeatsByShowtime?showtimeId={id}", showtimeId)
+                    .uri("/api/showtimes/{id}/seats", showtimeId)
                     .retrieve()
                     .body(
                             new ParameterizedTypeReference<List<SeatResponse>>() {

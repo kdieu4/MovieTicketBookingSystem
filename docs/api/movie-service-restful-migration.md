@@ -80,7 +80,7 @@ Branch: `feature/movie-service-restful`.
 | 34 | `GET /api/getSeatsByShowtime?showtimeId&sessionId` | `GET /api/showtimes/{showtimeId}/seats?sessionId=` | công khai | Trạng thái ghế của suất chiếu |
 | 35 | `POST /api/holdSeats?showtimeId` | `POST /api/showtimes/{showtimeId}/seat-holds` (body `{seatIds, sessionId}`) → 201 + `expiresAt`, 409 khi ghế đã bị giữ/bán | công khai | Giữ ghế tạm thời |
 | 36 | `POST /api/releaseSeats?showtimeId` | `DELETE /api/showtimes/{showtimeId}/seat-holds?seatIds=1,2,3&sessionId=` → 204 (không dùng body) | công khai | Nhả ghế đang giữ |
-| 37 | `POST /api/confirmSeats?showtimeId` | `POST /api/internal/showtimes/{showtimeId}/seat-confirmations` + `X-Internal-Api-Key` (đã chọn phương án A) | booking-service | Chốt ghế đã thanh toán (HOLDING → BOOKED); 409 khi hết hạn giữ chỗ |
+| 37 | `POST /api/confirmSeats?showtimeId` (**đã xoá ở giai đoạn 2**) | `POST /api/internal/showtimes/{showtimeId}/seat-confirmations` + `X-Internal-Api-Key` (phương án A) | booking-service | Chốt ghế đã thanh toán (HOLDING → BOOKED); 409 khi hết hạn giữ chỗ |
 | 38 | `POST /api/createShowtime` | `POST /api/showtimes` → 201 + `Location` | STAFF/ADMIN | Tạo suất chiếu |
 | 39 | `PUT /api/updateShowtime?id` | `PUT /api/showtimes/{id}` | STAFF/ADMIN | Cập nhật suất chiếu |
 | 40 | `DELETE /api/deleteShowtime?id` | `DELETE /api/showtimes/{id}` → 204 | STAFF/ADMIN | Xoá suất chiếu |
@@ -180,7 +180,7 @@ là `permitAll` (tương đương `holdSeats` cũ). Không có thay đổi quy�
 | --- | --- | --- |
 | 0 | Baseline test, grep `confirmSeats`, rà phân quyền theo path, viết tài liệu này | **xong** |
 | 1 | movie-service: thêm endpoint RESTful + controller legacy `@Deprecated` + `Deprecation: true`, viết lại `SecurityConfig`, MockMvc test ma trận quyền | **xong** (xem mục 10) |
-| 2 | booking-service (`MovieServiceClient`, `BookingServiceImpl`), rule gateway nếu cần | chờ |
+| 2 | booking-service (`MovieServiceClient`, `BookingServiceImpl`), rule gateway nếu cần | **xong** (xem mục 11) |
 | 3 | frontend (`movieApi.js`, `movieApi.server.js`, `seatApi.js`, `app/api/bookings/route.js`, `BookingFlow.jsx`, `ShowtimeFlow.jsx`, `HeroSection.jsx`) + đề xuất chuẩn hoá phân trang | chờ |
 | 4 | Postman collections, `docs/api/api-contract.md`, `docs/van-hanh.md`, `docs/testing/*` | chờ |
 | 5 | Grep sạch URL cũ, xoá controller legacy + luật bảo mật cũ, chạy lại toàn bộ test | chờ duyệt riêng |
@@ -218,3 +218,67 @@ là `permitAll` (tương đương `holdSeats` cũ). Không có thay đổi quy�
 | `mvn test` (toàn bộ movie-service) | **8 test: 7 pass, 1 error** — error duy nhất là `MovieServiceApplicationTests.contextLoads` do DB Supabase không tồn tại, giống baseline ở mục 8.1 |
 
 Ma trận quyền thực tế kiểm chứng: endpoint đọc = 200 cho cả 4 trạng thái; endpoint danh mục = 401 (ẩn danh), 403 (USER), 403 (STAFF), 201/200/204 (ADMIN); endpoint suất chiếu = 401/403/201-200-204/201-200-204; `seat-holds` = 201 và 204 cho cả ẩn danh.
+
+## 11. Giai đoạn 2 — đã làm
+
+### 11.1 Xoá endpoint công khai `POST /api/confirmSeats`
+
+- Xoá method `confirmSeats` khỏi `LegacyShowtimeController` và xoá `/api/confirmSeats` khỏi danh sách `permitAll` trong `SecurityConfig` (thay bằng ghi chú lý do).
+- `ShowtimeService.confirmSeats` vẫn còn: `POST /api/internal/showtimes/{id}/seat-confirmations` dùng nó.
+- Kiểm chứng: ẩn danh gọi `POST /api/confirmSeats` → **401** (không còn `permitAll`); ADMIN gọi → **>= 400** (không còn handler). Không còn đường công khai nào chốt ghế không cần thanh toán.
+
+### 11.2 Caller backend
+
+| File | Thay đổi |
+| --- | --- |
+| `booking-service/.../client/MovieServiceClient.java` | `/api/getShowtimeById?id={id}` → `/api/showtimes/{id}`; `/api/getSeatsByShowtime?showtimeId={id}` → `/api/showtimes/{id}/seats` |
+| `booking-service/.../service/impl/BookingServiceImpl.java` | **không cần sửa** — chỉ gọi qua `movieServiceClient.getShowtimeById(...)` / `getSeatsByShowtime(...)`, tên method giữ nguyên |
+| `booking-service/.../client/MovieSeatClaimClient.java` | **không sửa** — vẫn gọi `/api/internal/showtimes/{id}/seat-claims` và `.../{bookingId}` |
+| `booking-service/.../client/UserServiceClient.java` | không liên quan, giữ nguyên |
+
+Lưu ý: booking-service **không** có lời gọi `/api/getMovieById` (không có `movies/{id}`), nên phạm vi sửa chỉ là 2 URL ở trên.
+
+### 11.3 Grep URL cũ còn sót ngoài movie-service
+
+Quét `user-service`, `payment-service`, `auth-service`, `api-gateway`, `eureka-server`, `docker-compose*.yml`, `.github/`, `.env.example`, `README.md` bằng bộ pattern tên endpoint cũ:
+
+| Nơi | Kết quả |
+| --- | --- |
+| `user-service`, `payment-service`, `auth-service`, `eureka-server` | không có |
+| `api-gateway` (main) | không có — gateway không có rule theo path nghiệp vụ, chỉ `Path=/api/**` |
+| `api-gateway` (test) | `InternalPathBlockFilterTests` dùng chuỗi `/api/getMovies` làm ví dụ "path công khai đi qua" — chỉ là tên path, không gọi thật; đổi sang `/api/movies` tuỳ ý ở giai đoạn 4/5 |
+| `docker-compose*.yml`, `.github/`, `.env.example`, `README.md` | không có |
+| Còn lại (dự kiến, thuộc giai đoạn 3–4) | `frontend/services/*`, `frontend/app/api/bookings/route.js`, `frontend/components/booking/*`, `frontend/components/home/HeroSection.jsx`, `docs/api/api-contract.md`, `docs/van-hanh.md`, `docs/testing/*`, `postman/collections/**` |
+
+### 11.4 Test
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `mvn -Dtest=MovieServiceClientTest` (booking-service) | **5/5 pass** — server HTTP nhỏ trong JDK, kiểm cả method + path `/api/showtimes/{id}`, `/api/showtimes/{id}/seats`, 404 → `ShowtimeNotFoundException` / `InvalidSeatException`, 500 → `ServiceUnavailableException` |
+| `mvn test` (booking-service) | **15 test: 14 pass, 1 error** — baseline là 10 (9 pass + 1 error); error duy nhất vẫn là `BookingServiceApplicationTests.contextLoads` (Supabase) |
+| `mvn test -Dtest=RestfulApiSecurityTest` (movie-service) | **7/7 pass** (thêm test `publicConfirmSeatsIsGone`) |
+| `mvn test` (movie-service) | **9 test: 8 pass, 1 error** — baseline là 2 (1 pass + 1 error); error duy nhất vẫn là `MovieServiceApplicationTests.contextLoads` (Supabase) |
+| api-gateway | không chạy lại — không có thay đổi nào trong module |
+
+Ghi chú kỹ thuật: `MovieServiceClient` tự set `requestFactory` để có timeout nên `MockRestServiceServer.bindTo(builder)` không chèn được vào chuỗi request; test dùng `com.sun.net.httpserver.HttpServer` trên cổng ngẫu nhiên thay thế.
+
+### 11.5 `NoResourceFoundException` trả 404 thay vì 500
+
+- `GlobalExceptionHandler` của movie-service có `@ExceptionHandler(Exception.class)` bắt tất cả,
+  nên đường dẫn không tồn tại (ví dụ `POST /api/confirmSeats` sau khi xoá, hay `/api/khong-ton-tai`)
+  bị biến thành **500**. Đã thêm `@ExceptionHandler(NoResourceFoundException.class)` trả
+  **404** + `ErrorResponse` chuẩn (`{timestamp, status:404, error:"Not Found", message, path}`).
+- Test: `unknownPathReturnsNotFoundWithErrorBody` (404 + body) và `publicConfirmSeatsIsGone`
+  (ADMIN gọi `/api/confirmSeats` → 404; ẩn danh → 401).
+- Rà các service khác cùng mẫu handler (chỉ báo cáo, không sửa):
+
+| Service | Có `@ExceptionHandler(Exception.class)`? | Có handler `NoResourceFoundException`? | Ảnh hưởng |
+| --- | --- | --- | --- |
+| `user-service` | có | **có sẵn** | không bị |
+| `booking-service` | không | không | Spring trả 404 mặc định, không bị |
+| `payment-service` (`GlobalExceptionHandler`, `ApiExceptionHandler`) | không | không | không bị |
+| `auth-service` | không | không | không bị |
+
+- Quan sát thêm (chưa làm, cần quyết định sau): movie-service cũng chưa có handler cho
+  `HttpRequestMethodNotSupportedException`, nên gọi sai method (ví dụ `PATCH /api/movies/1`)
+  cũng đang rơi vào `Exception.class` → 500 thay vì 405.

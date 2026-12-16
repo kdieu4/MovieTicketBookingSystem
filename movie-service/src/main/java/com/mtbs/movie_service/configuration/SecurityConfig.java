@@ -86,8 +86,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/get*", "/api/search*", "/api/showtimes/**", "/api/instance-info")
                         .permitAll()
+                        // confirmSeats da bi xoa: chot ghe chi con qua API internal
+                        // POST /api/internal/showtimes/{id}/seat-confirmations.
                         .requestMatchers(HttpMethod.POST,
-                                "/api/holdSeats", "/api/releaseSeats", "/api/confirmSeats")
+                                "/api/holdSeats", "/api/releaseSeats")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/createShowtime")
                         .hasAnyRole("STAFF", "ADMIN")
