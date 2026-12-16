@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { MOVIE_API_PATHS, movieUrl } from "@/services/movieEndpoints";
+import { getRequestOrigin } from "@/lib/requestOrigin";
 
 const BOOKING_SERVICE_URL =
   process.env.BOOKING_SERVICE_URL || "http://localhost:8080";
@@ -7,7 +8,7 @@ const BOOKING_SERVICE_URL =
 export async function POST(request) {
   const origin = request.headers.get("origin");
 
-  if (origin !== new URL(request.url).origin) {
+  if (origin !== getRequestOrigin(request)) {
     return NextResponse.json(
       { message: "Nguồn yêu cầu không hợp lệ." },
       { status: 403 },

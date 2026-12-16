@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getRequestOrigin } from "@/lib/requestOrigin";
 
 const AUTH_SERVICE_URL =
   process.env.AUTH_SERVICE_URL || "http://localhost:8080";
@@ -6,7 +7,7 @@ const AUTH_SERVICE_URL =
 export async function POST(request) {
   const origin = request.headers.get("origin");
 
-  if (origin !== new URL(request.url).origin) {
+  if (origin !== getRequestOrigin(request)) {
     return NextResponse.json(
       { status: 403, message: "Nguồn yêu cầu không hợp lệ." },
       { status: 403 }

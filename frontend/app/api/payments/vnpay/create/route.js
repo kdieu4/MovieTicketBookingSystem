@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { getRequestOrigin } from "@/lib/requestOrigin";
 
 const PAYMENT_SERVICE_URL =
   process.env.PAYMENT_SERVICE_URL || "http://localhost:8080";
 
 export async function POST(request) {
   const origin = request.headers.get("origin");
-  if (origin !== new URL(request.url).origin) {
+  if (origin !== getRequestOrigin(request)) {
     return NextResponse.json(
       { message: "Nguồn yêu cầu không hợp lệ." },
       { status: 403 },
