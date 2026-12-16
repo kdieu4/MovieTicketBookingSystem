@@ -35,6 +35,8 @@ public class ShowtimeController {
     /**
      * Danh sach suat chieu. {@code movieId} de loc theo phim; {@code city}, {@code cinema},
      * {@code date}, {@code movieTitle} de tim suat chieu (gop tu {@code /api/searchShowtimes}).
+     * {@code date} khong kem {@code city}/{@code movieTitle} thi loc theo dung ngay bat dau
+     * (gio Viet Nam); khong truyen gi thi tra toan bo nhu cu.
      */
     @GetMapping
     public ResponseEntity<?> getShowtimes(
@@ -48,6 +50,9 @@ public class ShowtimeController {
         }
         if (movieId != null) {
             return ResponseEntity.ok(showtimeService.getShowtimesByMovieId(movieId));
+        }
+        if (date != null) {
+            return ResponseEntity.ok(showtimeService.getShowtimesByDate(date));
         }
         return ResponseEntity.ok(showtimeService.getAllShowtimes());
     }

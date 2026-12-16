@@ -73,6 +73,22 @@ public class ShowtimeServiceImpl implements ShowtimeService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ShowtimeResponse> getShowtimesByDate(LocalDate date) {
+        // Mot ngay tinh theo mui gio rap (Viet Nam), khong theo UTC cua DB.
+        OffsetDateTime start = date.atStartOfDay(CINEMA_ZONE).toOffsetDateTime();
+        OffsetDateTime end = date.plusDays(1).atStartOfDay(CINEMA_ZONE).toOffsetDateTime();
+        return showtimeRepository.findAll(
+                (root, query, cb) -> cb.and(
+                        cb.greaterThanOrEqualTo(root.get("startTime"), start),
+                        cb.lessThan(root.get("startTime"), end)),
+                Sort.by(Sort.Direction.ASC, "startTime"))
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ShowtimeResponse> getShowtimesByMovieId(Long movieId) {
         if (!movieRepository.existsById(movieId)) {
             throw new MovieNotFoundException(movieId);

@@ -21,6 +21,9 @@ public interface ShowtimeService {
 
     List<ShowtimeResponse> getAllShowtimes();
 
+    /** Suat chieu bat dau trong mot ngay (theo gio Viet Nam). */
+    List<ShowtimeResponse> getShowtimesByDate(LocalDate date);
+
     List<ShowtimeResponse> getShowtimesByMovieId(Long movieId);
 
     ShowtimeResponse getShowtimeById(Long showtimeId);
