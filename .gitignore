@@ -4,6 +4,13 @@ booking-service/bin/
 # Environment variables
 .env
 **/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Bản sao lưu tạm, không commit
+*.bak
 
 # Chỉ dẫn agent, chỉ dùng local
 AGENTS.md
