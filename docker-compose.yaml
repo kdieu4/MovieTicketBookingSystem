@@ -24,6 +24,13 @@ x-app-env: &app-env
   EUREKA_URL: http://eureka-server:8761/eureka/
   # Dang ky bang IP container de Gateway/LoadBalancer goi duoc trong Docker network.
   EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  # Boot nhanh cho stack local: JIT chi C1 + SerialGC (giam CPU/RAM luc khoi dong).
+  # Heap van bi chan boi MaxRAMPercentage trong Dockerfile + mem_limit cua tung service.
+  JAVA_TOOL_OPTIONS: "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+
+# mem_limit tung service = dinh RSS do duoc khi chay KT2.2 (01-02) + TH8 (03, 05)
+# ngay 2026-12-16 (x1.3, lam tron len 64MB): gateway 384m, auth/user/booking/payment
+# 448m, eureka 384m, movie x2 640m, frontend 256m, rabbitmq 256m, redis 64m.
 
 x-app-depends: &app-depends
   eureka-server:
@@ -34,6 +41,7 @@ services:
     build: ./eureka-server
     image: eureka-server
     container_name: ptpmhdv-eureka-server
+    mem_limit: 384m
     ports:
       - "8761:8761"
     environment:
@@ -51,6 +59,7 @@ services:
   redis:
     image: redis
     container_name: ptpmhdv-redis
+    mem_limit: 64m
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -66,6 +75,7 @@ services:
   rabbitmq:
     image: rabbitmq
     container_name: ptpmhdv-rabbitmq
+    mem_limit: 256m
     # Image plain không bật management UI mặc định, và trạng thái plugin nằm trong
     # filesystem container (không thuộc volume rabbitmq-data) nên bật tay sẽ mất
     # mỗi lần recreate. Bật offline trước khi start node để cổng 15672 có UI như
@@ -91,6 +101,7 @@ services:
     build: ./api-gateway
     image: api-gateway
     container_name: ptpmhdv-api-gateway
+    mem_limit: 384m
     ports:
       - "8080:8080"
     env_file: .env
@@ -113,6 +124,7 @@ services:
     build: ./auth-service
     image: auth-service
     container_name: ptpmhdv-auth-service
+    mem_limit: 448m
     env_file: .env
     environment:
       <<: *app-env
@@ -134,6 +146,7 @@ services:
     build: ./user-service
     image: user-service
     container_name: ptpmhdv-user-service
+    mem_limit: 448m
     env_file: .env
     environment:
       <<: *app-env
@@ -150,6 +163,7 @@ services:
     build: ./booking-service
     image: booking-service
     container_name: ptpmhdv-booking-service
+    mem_limit: 448m
     env_file: .env
     environment:
       <<: *app-env
@@ -171,6 +185,7 @@ services:
     build: ./movie-service
     image: movie-service
     container_name: ptpmhdv-movie-service-1
+    mem_limit: 640m
     env_file: .env
     environment:
       <<: *app-env
@@ -194,6 +209,7 @@ services:
     build: ./movie-service
     image: movie-service
     container_name: ptpmhdv-movie-service-2
+    mem_limit: 640m
     env_file: .env
     environment:
       <<: *app-env
@@ -218,6 +234,7 @@ services:
     build: ./frontend
     image: frontend
     container_name: ptpmhdv-frontend
+    mem_limit: 256m
     ports:
       - "3000:3000"
     env_file: .env
@@ -248,6 +265,7 @@ services:
     build: ./payment-service
     image: payment-service
     container_name: ptpmhdv-payment-service
+    mem_limit: 448m
     env_file: .env
     environment:
       <<: *app-env
