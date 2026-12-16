@@ -1,5 +1,5 @@
 $kind: collection
-description: "Bộ kiểm thử TH7: Service Registry và Service Discovery. Kiểm tra Eureka liệt kê dịch vụ, booking-service gọi user-service và movie-service bằng Service ID, hai instance movie-service cùng đăng ký, LoadBalancer phân phối request, và lỗi khi mất toàn bộ instance."
+description: "Bộ kiểm thử TH7: Service Registry và Service Discovery. Kiểm tra Eureka liệt kê dịch vụ, booking-service gọi user-service và movie-service bằng Service ID, hai instance movie-service cùng đăng ký, LoadBalancer phân phối request, và lỗi khi mất toàn bộ instance. Cách chạy: cần bật profile ha (movie-service-2) bằng `docker compose --profile ha up -d`; demo thường chỉ chạy `docker compose up -d`."
 variables:
   baseUrl: http://localhost:8080
   eurekaUrl: http://localhost:8761

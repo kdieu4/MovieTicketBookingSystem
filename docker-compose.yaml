@@ -24,9 +24,11 @@ x-app-env: &app-env
   EUREKA_URL: http://eureka-server:8761/eureka/
   # Dang ky bang IP container de Gateway/LoadBalancer goi duoc trong Docker network.
   EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
-  # Boot nhanh cho stack local: JIT chi C1 + SerialGC (giam CPU/RAM luc khoi dong).
+  # Mac dinh rong de moi truong that chay JIT day du (khong giam hieu nang).
+  # Dev muon boot nhanh thi dat bien nay trong .env (khong commit) hoac truyen khi goi
+  # compose, vi du: JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC" (xem docs/van-hanh.md 5.2).
   # Heap van bi chan boi MaxRAMPercentage trong Dockerfile + mem_limit cua tung service.
-  JAVA_TOOL_OPTIONS: "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC"
+  JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}
 
 # mem_limit tung service = dinh RSS do duoc khi chay KT2.2 (01-02) + TH8 (03, 05)
 # ngay 2026-12-16 (x1.3, lam tron len 64MB): gateway 384m, auth/user/booking/payment
@@ -50,10 +52,10 @@ services:
       EUREKA_CLIENT_FETCH_REGISTRY: "false"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8761/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   redis:
@@ -67,20 +69,17 @@ services:
       - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   rabbitmq:
-    image: rabbitmq
+    # Image management co san plugin UI (15672), khong phai bat offline moi lan start.
+    image: rabbitmq:3.13-management
     container_name: ptpmhdv-rabbitmq
     mem_limit: 256m
-    # Image plain không bật management UI mặc định, và trạng thái plugin nằm trong
-    # filesystem container (không thuộc volume rabbitmq-data) nên bật tay sẽ mất
-    # mỗi lần recreate. Bật offline trước khi start node để cổng 15672 có UI như
-    # docs/van-hanh.md mô tả; `exec` để rabbitmq-server nhận đúng PID 1.
-    command: ["sh", "-c", "rabbitmq-plugins enable --offline rabbitmq_management && exec rabbitmq-server"]
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -91,10 +90,10 @@ services:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 20s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   api-gateway:
@@ -114,10 +113,10 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   auth-service:
@@ -136,10 +135,10 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   user-service:
@@ -150,13 +149,14 @@ services:
     env_file: .env
     environment:
       <<: *app-env
+      SPRING_JPA_SHOW_SQL: "false"
     depends_on: *app-depends
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   booking-service:
@@ -167,6 +167,7 @@ services:
     env_file: .env
     environment:
       <<: *app-env
+      SPRING_JPA_SHOW_SQL: "false"
       RABBITMQ_HOST: rabbitmq
     depends_on:
       <<: *app-depends
@@ -174,10 +175,10 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   # Instance 1 cua movie-service: cung image, cung Service ID MOVIE-SERVICE.
@@ -189,6 +190,7 @@ services:
     env_file: .env
     environment:
       <<: *app-env
+      SPRING_JPA_SHOW_SQL: "false"
       SERVER_PORT: 8083
       RABBITMQ_HOST: rabbitmq
       TMDB_TOKEN: ${TMDB_TOKEN:-}
@@ -198,14 +200,16 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   # Instance 2: chi doi SERVER_PORT nen Eureka thay hai instance cung ten.
+  # Chi bat khi demo TH7 (can bang tai / 2 instance): docker compose --profile ha up -d
   movie-service-2:
+    profiles: ["ha"]
     build: ./movie-service
     image: movie-service
     container_name: ptpmhdv-movie-service-2
@@ -213,6 +217,7 @@ services:
     env_file: .env
     environment:
       <<: *app-env
+      SPRING_JPA_SHOW_SQL: "false"
       SERVER_PORT: 8093
       RABBITMQ_HOST: rabbitmq
       TMDB_TOKEN: ${TMDB_TOKEN:-}
@@ -222,10 +227,10 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8093/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   # Next.js: trinh duyet goi Gateway qua localhost:8080, con route handler/BFF
@@ -255,10 +260,10 @@ services:
     healthcheck:
       # Image node khong co curl; dung fetch co san cua Node.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 20s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
   payment-service:
@@ -269,6 +274,7 @@ services:
     env_file: .env
     environment:
       <<: *app-env
+      SPRING_JPA_SHOW_SQL: "false"
       RABBITMQ_HOST: rabbitmq
       BOOKING_SERVICE_BASE_URL: http://booking-service
     depends_on:
@@ -277,10 +283,10 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 40s
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
 volumes:

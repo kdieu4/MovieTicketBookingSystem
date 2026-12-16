@@ -89,7 +89,7 @@ flowchart LR
 | `api-gateway` | 8080 | Eureka, Redis | `GET /actuator/health` | `.run/api-gateway.log` |
 | `user-service` | 8081 | Eureka, Postgres | `GET /actuator/health` | `.run/user-service.log` |
 | `booking-service` | 8082 | Eureka, Postgres, RabbitMQ, user-service, movie-service | `GET /actuator/health` | `.run/booking-service.log` |
-| `movie-service` | 8083 (dev), 8083 và 8093 (TH8) | Eureka, Postgres, RabbitMQ | `GET /actuator/health` | `.run/movie-service.log` (instance 2 chỉ có trong TH8) |
+| `movie-service` | 8083 (mặc định), thêm 8093 khi bật profile `ha` (TH7) | Eureka, Postgres, RabbitMQ | `GET /actuator/health` | `.run/movie-service.log` (instance 2 chỉ có khi bật profile `ha`) |
 | `payment-service` | 8084 | Eureka, Postgres, RabbitMQ, booking-service | `GET /actuator/health` | `.run/payment-service.log` |
 | `auth-service` | 8085 | Eureka, Postgres, Redis, user-service | `GET /actuator/health` | `.run/auth-service.log` |
 | `frontend` | 3000 | API Gateway (qua `NEXT_PUBLIC_*` / proxy route) | `GET /` | terminal / process manager |
@@ -105,7 +105,10 @@ Lưu ý:
   WiFi không vào được payment/booking/user.
 - Trùng cổng với project khác: các cổng `8081-8085/8093` chỉ bị giữ khi bật file debug; stack
   `ttcsn` (project mới) không publish backend nên hai bên chạy song song được.
-- Trong TH8 có 2 instance `movie-service` cùng Service ID, khác `SERVER_PORT` (8083 và 8093). Cả hai chạy scheduler riêng.
+- Instance thứ hai `movie-service-2` (cùng Service ID, `SERVER_PORT=8093`) nằm trong profile `ha` của
+  compose. Demo thường (TH6, TH8, KT2.2) chạy `docker compose up -d` — chỉ 1 instance. TH7 cần 2
+  instance để kiểm tra LoadBalancer nên chạy `docker compose --profile ha up -d`. Cả hai instance
+  chạy scheduler riêng.
 - Tất cả service Spring chỉ mở `health,info` của Actuator, `show-details=never`.
 
 ### 2.1 Bảng route của API Gateway
@@ -231,13 +234,39 @@ for s in eureka-server api-gateway auth-service user-service \
   (cd "$s" && mvn -q -DskipTests package) || exit 1
 done
 
+# Demo thường (TH6, TH8, KT2.2): 1 instance movie-service
 docker compose up -d --build
+
+# TH7 (Service Registry / LoadBalancer): bật thêm movie-service-2 qua profile ha
+docker compose --profile ha up -d --build
 docker compose ps
 ```
+
+- Profile `ha` chỉ chứa `movie-service-2` (cổng 8093). Không truyền `--profile ha` thì service này
+  không được tạo; muốn tắt riêng nó dùng `docker compose --profile ha stop movie-service-2`.
+- Đang chạy stack mặc định mà cần TH7 thì bật thêm bằng `docker compose --profile ha up -d`
+  (các service khác giữ nguyên, chỉ thêm `movie-service-2`).
 
 - Lần đầu mất khoảng 2–3 phút vì health check có `start_period: 40s`, `retries: 12`.
 - Mỗi service có `restart: unless-stopped`; máy reboot sẽ tự chạy lại container.
 - `env_file: .env` được nạp cho các service ứng dụng; file `.env` phải nằm cùng thư mục compose.
+- **Tối ưu boot cho máy dev (tuỳ chọn, không bật mặc định)**: `docker-compose.yaml` đặt
+  `JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}` nên mặc định các JVM chạy JIT đầy đủ (không giảm hiệu năng
+  khi triển khai thật). Máy dev muốn khởi động nhanh hơn (~93s → ~62s cho cả stack) thì thêm vào
+  `.env` (file local, **không commit**) hoặc truyền khi gọi compose:
+
+  ```bash
+  # trong .env: JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 -XX:+UseSerialGC
+  # hoặc inline:
+  JAVA_TOOL_OPTIONS="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC" docker compose up -d
+  ```
+
+  Cờ này chỉ nên dùng ở dev/demo: JIT chỉ chạy C1 và dùng SerialGC nên đổi lại được thời gian boot
+  và RAM thấp hơn, nhưng throughput khi tải nặng sẽ thấp hơn JIT đầy đủ.
+- **Giới hạn RAM từng container**: mỗi service có `mem_limit` riêng (đặt theo đỉnh RSS đo khi chạy
+  KT2.2 01–02 + TH8 03, 05, nhân 1,3 và làm tròn lên 64MB): gateway 384m, eureka 384m,
+  auth/user/booking/payment 448m, movie ×2 640m, frontend 256m, rabbitmq 256m, redis 64m.
+  Heap JVM vẫn tính theo `-XX:MaxRAMPercentage=75` trong Dockerfile nên tự co theo `mem_limit`.
 - Dừng nhưng giữ dữ liệu:
 
 ```bash
@@ -402,7 +431,7 @@ Ghi chú:
 
 - Job dọn ghế là `UPDATE` có điều kiện nên chạy trùng ở nhiều instance vẫn an toàn;
   job hết hạn giữ chỗ hiện chỉ có một instance booking-service.
-- TH8 có 2 instance movie-service nên job TMDB chạy 2 lần/ngày.
+- Profile `ha` (TH7) có 2 instance movie-service nên job TMDB chạy 2 lần/ngày.
 - Thời gian giữ ghế là **10 phút** (`SEAT_HOLD_MINUTES = 10` trong `ShowtimeServiceImpl`).
   Giữ lại ghế (re-hold) sẽ đặt `hold_until` mới, tối đa 10 phút kể từ lần giữ gần nhất.
 - Access token sống 24 giờ, refresh token 14 ngày (`jwt.expiryHour`, `jwt.expiryDay`).
