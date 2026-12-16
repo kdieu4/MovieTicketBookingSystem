@@ -1,0 +1,126 @@
+package com.mtbs.movie_service.controller.legacy;
+
+import com.mtbs.movie_service.controller.ShowtimeController;
+import com.mtbs.movie_service.domain.dto.request.SeatActionRequest;
+import com.mtbs.movie_service.domain.dto.request.ShowtimeRequest;
+import com.mtbs.movie_service.domain.dto.response.SeatActionResponse;
+import com.mtbs.movie_service.domain.dto.response.ShowtimeResponse;
+import com.mtbs.movie_service.domain.dto.response.ShowtimeSearchResponse;
+import com.mtbs.movie_service.domain.dto.response.ShowtimeSeatResponse;
+import com.mtbs.movie_service.service.ShowtimeService;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Endpoint RPC cu cua suat chieu va ghe.
+ *
+ * <p>{@code /api/getShowtimeById} trung chuc nang voi {@code GET /api/showtimes/{id}}
+ * nen chi duoc giu tam, khong co endpoint RESTful thay the rieng.
+ *
+ * @deprecated dung {@link ShowtimeController} ({@code /api/showtimes}). Se bi xoa o giai doan 5.
+ */
+@Deprecated
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+public class LegacyShowtimeController {
+
+    private final ShowtimeController showtimeController;
+    private final ShowtimeService showtimeService;
+
+    @Deprecated
+    @GetMapping("/getShowtimes")
+    public ResponseEntity<?> getAllShowtimes(@RequestParam(required = false) Long movieId) {
+        return DeprecationSupport.deprecated(
+                showtimeController.getShowtimes(movieId, null, null, null, null));
+    }
+
+    @Deprecated
+    @GetMapping("/getShowtimeById")
+    public ResponseEntity<ShowtimeResponse> getShowtimeById(@RequestParam Long id) {
+        return DeprecationSupport.deprecated(showtimeController.getShowtimeById(id));
+    }
+
+    @Deprecated
+    @GetMapping("/searchShowtimes")
+    public ResponseEntity<?> searchShowtimes(
+            @RequestParam String city,
+            @RequestParam(required = false) String cinema,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String movieTitle) {
+        return DeprecationSupport.deprecated(
+                showtimeController.getShowtimes(null, city, cinema, date, movieTitle));
+    }
+
+    @Deprecated
+    @GetMapping("/getSeatsByShowtime")
+    public ResponseEntity<List<ShowtimeSeatResponse>> getSeatsByShowtime(
+            @RequestParam Long showtimeId,
+            @RequestParam(required = false) String sessionId) {
+        return DeprecationSupport.deprecated(
+                showtimeController.getSeatsByShowtime(showtimeId, sessionId));
+    }
+
+    /**
+     * Giu ghe. Endpoint cu tra 200 (khong phai 201) nen khong goi thang controller
+     * RESTful (endpoint do tra 201 + Location), chi goi cung service de giu nguyen
+     * status code cho client cu.
+     */
+    @Deprecated
+    @PostMapping("/holdSeats")
+    public ResponseEntity<SeatActionResponse> holdSeats(
+            @RequestParam Long showtimeId,
+            @Valid @RequestBody SeatActionRequest request) {
+        SeatActionResponse response = showtimeService.holdSeats(showtimeId, request);
+        return DeprecationSupport.deprecated(ResponseEntity.ok(response));
+    }
+
+    @Deprecated
+    @PostMapping("/releaseSeats")
+    public ResponseEntity<SeatActionResponse> releaseSeats(
+            @RequestParam Long showtimeId,
+            @Valid @RequestBody SeatActionRequest request) {
+        SeatActionResponse response = showtimeService.releaseSeats(showtimeId, request);
+        return DeprecationSupport.deprecated(ResponseEntity.ok(response));
+    }
+
+    /**
+     * Chot ghe da thanh toan. Endpoint nay khong co caller nao; thay the la
+     * {@code POST /api/internal/showtimes/{id}/seat-confirmations} danh cho booking-service.
+     */
+    @Deprecated
+    @PostMapping("/confirmSeats")
+    public ResponseEntity<SeatActionResponse> confirmSeats(
+            @RequestParam Long showtimeId,
+            @Valid @RequestBody SeatActionRequest request) {
+        SeatActionResponse response = showtimeService.confirmSeats(showtimeId, request);
+        return DeprecationSupport.deprecated(ResponseEntity.ok(response));
+    }
+
+    @Deprecated
+    @PostMapping("/createShowtime")
+    public ResponseEntity<ShowtimeResponse> createShowtime(@Valid @RequestBody ShowtimeRequest request) {
+        return DeprecationSupport.deprecated(showtimeController.createShowtime(request));
+    }
+
+    @Deprecated
+    @PutMapping("/updateShowtime")
+    public ResponseEntity<ShowtimeResponse> updateShowtime(
+            @RequestParam Long id,
+            @Valid @RequestBody ShowtimeRequest request) {
+        return DeprecationSupport.deprecated(showtimeController.updateShowtime(id, request));
+    }
+
+    @Deprecated
+    @DeleteMapping("/deleteShowtime")
+    public ResponseEntity<Void> deleteShowtime(@RequestParam Long id) {
+        return DeprecationSupport.deprecated(showtimeController.deleteShowtime(id));
+    }
+}

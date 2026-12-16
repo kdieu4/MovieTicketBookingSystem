@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mtbs.movie_service.controller;
 
 import com.mtbs.movie_service.domain.dto.request.SeatRequest;
@@ -10,15 +6,19 @@ import com.mtbs.movie_service.service.SeatService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 
 /**
+ * API ghe theo chuan RESTful.
  *
- * @author quanghieu
+ * <p>Ghe cua mot phong la tai nguyen con: {@code /api/rooms/{roomId}/seats}.
+ * Ghe doc lap nam o {@code /api/seats/{id}}. Endpoint cu
+ * ({@code /api/getSeatsByRoomId}, ...) van duoc phuc vu trong
+ * {@link com.mtbs.movie_service.controller.legacy.LegacySeatController}.
  */
 @RestController
 @RequestMapping("/api")
@@ -27,31 +27,40 @@ public class SeatController {
 
     private final SeatService seatService;
 
-    @GetMapping("/getSeatsByRoomId")
-    public ResponseEntity<List<SeatResponse>> getSeatsByRoom(@RequestParam Long roomId) {
+    /** So do ghe cua mot phong chieu. */
+    @GetMapping("/rooms/{roomId}/seats")
+    public ResponseEntity<List<SeatResponse>> getSeatsByRoom(@PathVariable Long roomId) {
         return ResponseEntity.ok(seatService.getSeatsByRoomId(roomId));
     }
 
-    @GetMapping("/getSeatById")
-    public ResponseEntity<SeatResponse> getSeatById(@RequestParam Long id) {
+    @GetMapping("/seats/{id}")
+    public ResponseEntity<SeatResponse> getSeatById(@PathVariable Long id) {
         return ResponseEntity.ok(seatService.getSeatById(id));
     }
 
-    @PostMapping("/createSeat")
-    public ResponseEntity<SeatResponse> createSeat(@Valid @RequestBody SeatRequest request) {
-        SeatResponse response = seatService.createSeat(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    /**
+     * Tao ghe trong phong. {@code roomId} lay tu path nen gia tri trong body bi ghi de,
+     * nho vay khong phai doi {@link SeatRequest}.
+     */
+    @PostMapping("/rooms/{roomId}/seats")
+    public ResponseEntity<SeatResponse> createSeat(
+            @PathVariable Long roomId,
+            @Valid @RequestBody SeatRequest request) {
+        SeatRequest normalized = new SeatRequest(
+                roomId, request.seatRow(), request.seatNumber(), request.seatType());
+        SeatResponse response = seatService.createSeat(normalized);
+        return ResponseEntity.created(URI.create("/api/seats/" + response.id())).body(response);
     }
 
-    @PutMapping("/updateSeat")
+    @PutMapping("/seats/{id}")
     public ResponseEntity<SeatResponse> updateSeat(
-            @RequestParam Long id,
+            @PathVariable Long id,
             @Valid @RequestBody SeatRequest request) {
         return ResponseEntity.ok(seatService.updateSeat(id, request));
     }
 
-    @DeleteMapping("/deleteSeat")
-    public ResponseEntity<Void> deleteSeat(@RequestParam Long id) {
+    @DeleteMapping("/seats/{id}")
+    public ResponseEntity<Void> deleteSeat(@PathVariable Long id) {
         seatService.deleteSeat(id);
         return ResponseEntity.noContent().build();
     }

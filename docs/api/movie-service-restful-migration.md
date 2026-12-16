@@ -1,0 +1,220 @@
+# Chuyển API movie-service sang RESTful — bảng mapping và kế hoạch
+
+Trạng thái: **Giai đoạn 0 hoàn tất** (chưa sửa code, chưa commit).
+Branch: `feature/movie-service-restful`.
+
+## 0. Quy tắc áp dụng
+
+| Quy tắc | Nội dung |
+| --- | --- |
+| Base path | Giữ `/api`. **Không** dùng `/api/v1` — api-gateway đang route `/api/v1/**` cho `payment-service`. |
+| Đặt tên | Danh từ số nhiều, không động từ trong path. Ví dụ `/api/movies`, không `/api/getMovies`. |
+| ID | Nằm trong path: `/api/movies/{id}`. |
+| Filter / phân trang | Nằm trong query: `?status=&page=&size=`. |
+| Status code | `POST` tạo mới → `201` + header `Location`; `DELETE` → `204`; ghế đã bị giữ/bán → `409`. |
+| Tương thích | Giai đoạn 1–4 giữ endpoint cũ trong controller legacy, `@Deprecated`, trả header `Deprecation: true`. Chỉ xoá ở giai đoạn 5. |
+| Phạm vi | Không đổi business logic, DTO, format lỗi. Chỉ đổi URL, HTTP method, cách truyền tham số, status code. |
+
+## 1. Movie
+
+| # | Hiện tại (RPC) | Mới (RESTful) | Quyền | Tác dụng |
+| --- | --- | --- | --- | --- |
+| 1 | `GET /api/getMovies?status&genreIds&title&page&size` | `GET /api/movies?status=&genreIds=&title=&page=&size=` | công khai | Danh sách/lọc phim; không có `page/size` trả mảng thô (giữ nguyên đến giai đoạn 5) |
+| 2 | `GET /api/getMovieTitles?status` | `GET /api/movies/titles?status=` | công khai | Mảng tên phim theo trạng thái |
+| 3 | `GET /api/searchMovies?keyword&limit` | `GET /api/movies/search?q=&limit=` | công khai | Tìm phim theo từ khoá (nguồn TMDB) |
+| 4 | `GET /api/getMovieById?id` | `GET /api/movies/{id}` | công khai | Chi tiết phim |
+| 5 | `GET /api/getMovieReviews?movieId` | `GET /api/movies/{id}/reviews` | công khai | Review của phim (TMDB) |
+| 6 | `POST /api/createMovie` | `POST /api/movies` → 201 + `Location` | ADMIN | Tạo phim |
+| 7 | `PUT /api/updateMovie?id` | `PUT /api/movies/{id}` | ADMIN | Cập nhật phim |
+| 8 | `DELETE /api/deleteMovie?id` | `DELETE /api/movies/{id}` → 204 | ADMIN | Xoá phim |
+
+## 2. Genre
+
+| # | Hiện tại | Mới | Quyền | Tác dụng |
+| --- | --- | --- | --- | --- |
+| 9 | `GET /api/getGenres` | `GET /api/genres` | công khai | Danh sách thể loại |
+| 10 | `GET /api/getGenreById?id` | `GET /api/genres/{id}` | công khai | Chi tiết thể loại |
+| 11 | `POST /api/createGenre` | `POST /api/genres` → 201 + `Location` | ADMIN | Tạo thể loại |
+| 12 | `PUT /api/updateGenre?id` | `PUT /api/genres/{id}` | ADMIN | Cập nhật thể loại |
+| 13 | `DELETE /api/deleteGenre?id` | `DELETE /api/genres/{id}` → 204 | ADMIN | Xoá thể loại |
+
+## 3. Cinema
+
+| # | Hiện tại | Mới | Quyền | Tác dụng |
+| --- | --- | --- | --- | --- |
+| 14 | `GET /api/getCinemas?page&size` | `GET /api/cinemas?page=&size=` | công khai | Danh sách rạp; không có `page/size` trả mảng thô (giữ nguyên đến giai đoạn 5) |
+| 15 | `GET /api/getCinemaById?id` | `GET /api/cinemas/{id}` | công khai | Chi tiết rạp |
+| 16 | `GET /api/getCities` | `GET /api/cinemas/cities` | công khai | Danh sách tỉnh/thành có rạp |
+| 17 | `GET /api/getCinemasByCity?city&movieTitle&page&size` | `GET /api/cinemas?city=&movieTitle=&page=&size=` | công khai | Rạp theo thành phố, lọc theo phim |
+| 18 | `POST /api/createCinema` | `POST /api/cinemas` → 201 + `Location` | ADMIN | Tạo rạp |
+| 19 | `PUT /api/updateCinema?id` | `PUT /api/cinemas/{id}` | ADMIN | Cập nhật rạp |
+| 20 | `DELETE /api/deleteCinema?id` | `DELETE /api/cinemas/{id}` → 204 | ADMIN | Xoá rạp |
+
+## 4. Room
+
+| # | Hiện tại | Mới | Quyền | Tác dụng |
+| --- | --- | --- | --- | --- |
+| 21 | `GET /api/getRooms?cinemaId` | `GET /api/rooms?cinemaId=` | công khai | Danh sách phòng, lọc theo rạp |
+| 22 | `GET /api/getRoomById?id` | `GET /api/rooms/{id}` | công khai | Chi tiết phòng |
+| 23 | `POST /api/createRoom` | `POST /api/rooms` → 201 + `Location` | ADMIN | Tạo phòng |
+| 24 | `PUT /api/updateRoom?id` | `PUT /api/rooms/{id}` | ADMIN | Cập nhật phòng |
+| 25 | `DELETE /api/deleteRoom?id` | `DELETE /api/rooms/{id}` → 204 | ADMIN | Xoá phòng |
+
+## 5. Seat
+
+| # | Hiện tại | Mới | Quyền | Tác dụng |
+| --- | --- | --- | --- | --- |
+| 26 | `GET /api/getSeatsByRoomId?roomId` | `GET /api/rooms/{roomId}/seats` | công khai | Sơ đồ ghế của phòng |
+| 27 | `GET /api/getSeatById?id` | `GET /api/seats/{id}` | công khai | Chi tiết ghế |
+| 28 | `POST /api/createSeat` | `POST /api/rooms/{roomId}/seats` → 201 + `Location` | ADMIN | Tạo ghế trong phòng (`roomId` lấy từ path; body giữ `SeatRequest`, bỏ qua `roomId` trong body) |
+| 29 | `PUT /api/updateSeat?id` | `PUT /api/seats/{id}` | ADMIN | Cập nhật ghế |
+| 30 | `DELETE /api/deleteSeat?id` | `DELETE /api/seats/{id}` → 204 | ADMIN | Xoá ghế |
+
+## 6. Showtime
+
+| # | Hiện tại | Mới | Quyền | Tác dụng |
+| --- | --- | --- | --- | --- |
+| 31 | `GET /api/getShowtimes?movieId` | `GET /api/showtimes?movieId=` | công khai | Danh sách suất chiếu, lọc theo phim |
+| 32 | `GET /api/getShowtimeById?id` | `GET /api/showtimes/{id}` | công khai | Chi tiết suất chiếu (path `{id}` đã tồn tại sẵn; chỉ giữ 1 endpoint, luật cũ giữ tạm) |
+| 33 | `GET /api/searchShowtimes?city&cinema&date&movieTitle` | `GET /api/showtimes?city=&cinema=&date=&movieTitle=` | công khai | Tìm suất chiếu; `date` định dạng `yyyy-MM-dd`; hợp nhất với danh sách |
+| 34 | `GET /api/getSeatsByShowtime?showtimeId&sessionId` | `GET /api/showtimes/{showtimeId}/seats?sessionId=` | công khai | Trạng thái ghế của suất chiếu |
+| 35 | `POST /api/holdSeats?showtimeId` | `POST /api/showtimes/{showtimeId}/seat-holds` (body `{seatIds, sessionId}`) → 201 + `expiresAt`, 409 khi ghế đã bị giữ/bán | công khai | Giữ ghế tạm thời |
+| 36 | `POST /api/releaseSeats?showtimeId` | `DELETE /api/showtimes/{showtimeId}/seat-holds?seatIds=1,2,3&sessionId=` → 204 (không dùng body) | công khai | Nhả ghế đang giữ |
+| 37 | `POST /api/confirmSeats?showtimeId` | `POST /api/internal/showtimes/{showtimeId}/seat-confirmations` + `X-Internal-Api-Key` (đã chọn phương án A) | booking-service | Chốt ghế đã thanh toán (HOLDING → BOOKED); 409 khi hết hạn giữ chỗ |
+| 38 | `POST /api/createShowtime` | `POST /api/showtimes` → 201 + `Location` | STAFF/ADMIN | Tạo suất chiếu |
+| 39 | `PUT /api/updateShowtime?id` | `PUT /api/showtimes/{id}` | STAFF/ADMIN | Cập nhật suất chiếu |
+| 40 | `DELETE /api/deleteShowtime?id` | `DELETE /api/showtimes/{id}` → 204 | STAFF/ADMIN | Xoá suất chiếu |
+
+## 7. Internal và hạ tầng (giữ nguyên)
+
+| # | Endpoint | Ghi chú |
+| --- | --- | --- |
+| 41 | `POST /api/internal/showtimes/{showtimeId}/seat-claims` + `X-Internal-Api-Key` | booking-service xác nhận giữ ghế; đã đúng chuẩn REST |
+| 42 | `DELETE /api/internal/showtimes/{showtimeId}/seat-claims/{bookingId}` + `X-Internal-Api-Key` | Nhả ghế theo booking |
+| 43 | `GET /api/instance-info` | Endpoint demo LoadBalancer, giữ nguyên |
+
+## 8. Giai đoạn 0 — kết quả điều tra
+
+### 8.1 Baseline test (nhánh `LQH/test/dont-touch`, chưa sửa gì)
+
+| Service | Lệnh | Kết quả | Ghi chú |
+| --- | --- | --- | --- |
+| movie-service | `./mvnw -f movie-service/pom.xml test` | **1 pass / 1 error** (`EXIT=1`) | `SecurityConfigTest` pass; `MovieServiceApplicationTests.contextLoads` fail |
+| booking-service | `./mvnw -f booking-service/pom.xml test` | **9 pass / 1 error** (`EXIT=1`) | `BookingServiceImplSecurityTest` pass; `BookingServiceApplicationTests.contextLoads` fail |
+| api-gateway | `mvn -f api-gateway/pom.xml test` (không có `mvnw`) | **5 pass / 0 error** (`EXIT=0`) | `ApiGatewayApplicationTests` 1, `InternalPathBlockFilterTests` 2, `RevokedTokenFilterTests` 2 |
+
+Nguyên nhân chung của 2 lỗi `contextLoads`:
+
+```
+org.postgresql.util.PSQLException: FATAL: (ENOTFOUND)
+tenant/user postgres.hwynoqfihdjjxhotmbie not found
+```
+
+Database là Supabase managed (khai báo trong `movie-service/src/main/resources/application.properties`
+qua `${DB_URL:...supabase...}`), hiện **không kết nối được** vì project Supabase đã bị xoá/không còn tồn tại.
+`@SpringBootTest` cần DB thật nên `contextLoads` fail sẵn từ trước, không liên quan thay đổi của nhánh này.
+
+Hệ quả cho các giai đoạn sau: test mới của giai đoạn 1 phải là **MockMvc test độc lập**
+(`@WebMvcTest` hoặc `MockMvcBuilders.standaloneSetup` + mock service), không dùng DB, để
+chạy được trong môi trường hiện tại. `contextLoads` vẫn được ghi nhận là fail trước và sau.
+
+### 8.2 Ai gọi `confirmSeats`
+
+Grep toàn repo (`--exclude-dir=.next,node_modules,target,graphify-out`):
+
+| Nơi | Kết quả |
+| --- | --- |
+| `frontend/**` | **không có** |
+| `booking-service/**` | **không có** |
+| `postman/**` | **không có** request nào |
+| `movie-service` (nội bộ) | `ShowtimeController` (endpoint), `ShowtimeService`/`ShowtimeServiceImpl`, `ShowtimeSeatRepository.confirmSeats` |
+| `docs/`, báo cáo | chỉ có trong bảng API (`PTPMHDV_BaoCao_Nhom07_Demo.md`) và `SecurityConfig` |
+
+Kết luận: `POST /api/confirmSeats` hiện là **endpoint không có caller**. Việc chuyển ghế sang
+`BOOKED` trên thực tế đang đi qua RabbitMQ: `booking.paid` → `BookingPaidListener` →
+`showtimeSeatRepository.confirmBookingClaim(...)`.
+
+Hai lựa chọn, **chờ chọn**:
+
+| Phương án | Endpoint | Ưu | Nhược |
+| --- | --- | --- | --- |
+| **A. Internal (đề xuất)** | `POST /api/internal/showtimes/{showtimeId}/seat-confirmations` + `X-Internal-Api-Key`, body `{seatIds, sessionId}` → 200 `SeatActionResponse`, 409 khi hết hạn giữ chỗ | Đúng bản chất: đây là bước nghiệp vụ của booking-service, không phải thao tác của khách; dọn luôn một endpoint công khai không dùng; khớp cặp `seat-claims` sẵn có | Nếu sau này POS/quầy vé muốn chốt tay thì phải gọi qua service, không gọi thẳng được |
+| **B. Public REST** | `PUT /api/showtimes/{showtimeId}/seat-holds` (body `{seatIds, sessionId}`) → 200, 409 khi xung đột; giữ `permitAll` như cũ | Giữ nguyên khả năng gọi công khai như tài liệu/Postman cũ | Mở một thao tác ghi trạng thái ghế cho ẩn danh, đúng ra chỉ booking-service được gọi |
+
+Không chọn phương án nào trong giai đoạn 0. Giai đoạn 1 sẽ làm theo lựa chọn được duyệt.
+
+### 8.3 Phân quyền theo path ngoài `SecurityConfig` của movie-service
+
+| Vị trí | Loại luật | Nội dung | Ảnh hưởng khi đổi path |
+| --- | --- | --- | --- |
+| `api-gateway/src/main/java/.../filter/InternalPathBlockFilter.java` | GlobalFilter, order `-1` | Chặn `403` mọi path bắt đầu bằng `/api/internal/` và `/api/users/internal/` | `/api/internal/showtimes/{id}/seat-claims` (giữ nguyên) vẫn bị chặn đúng. Endpoint internal mới (nếu chọn phương án A) tự động được bảo vệ. Path công khai mới **không** bị ảnh hưởng |
+| `api-gateway/src/main/java/.../filter/RevokedTokenFilter.java` | GlobalFilter | Đọc blacklist `jwt:blacklist:{jti}` trên Redis, không phân biệt path | Không ảnh hưởng |
+| `api-gateway/src/main/resources/application.yml` | Route predicate | `movie-service` = `Path=/api/**`, `order: 100` (đứng cuối). Các route đứng trước: `/auth/**,/ticket/**,/users/**`, `/api/users/**`, `/api/bookings/**`, `/api/v1/**` | Không ảnh hưởng vì path mới vẫn nằm dưới `/api/`. **Không được** đặt movie-service dưới `/api/v1` |
+| `movie-service/src/main/java/.../config/WebConfig.java` | CORS | `registry.addMapping("/api/**")` | Không ảnh hưởng |
+| `movie-service/.../SecurityConfig.java` | Spring Security | Xem mục 8.4 | **Phải viết lại** ở giai đoạn 1 |
+| `booking-service/.../SecurityConfig.java`, `user-service`, `payment-service`, `auth-service` | — | Không có rule nào nhắc tới path của movie-service | Không ảnh hưởng |
+| `frontend/` | — | Không có `middleware.ts`; không có kiểm tra role nào theo path movie-service (frontend không gọi API ADMIN nào) | Không ảnh hưởng |
+
+Gateway hiện **không** có `GatewayJwtFilter` phân quyền theo role — mọi kiểm tra role nằm ở
+`SecurityConfig` của từng service.
+
+### 8.4 Ma trận quyền hiện tại (cần giữ nguyên, chỉ đổi path)
+
+| Method | Path cũ | Path mới | Quyền |
+| --- | --- | --- | --- |
+| GET | `/api/get*`, `/api/search*`, `/api/showtimes/**`, `/api/instance-info` | `/api/movies/**`, `/api/movies/titles`, `/api/movies/search`, `/api/genres/**`, `/api/cinemas/**`, `/api/rooms/**`, `/api/seats/**`, `/api/showtimes/**`, `/api/instance-info` | permitAll |
+| POST | `/api/holdSeats`, `/api/releaseSeats`, `/api/confirmSeats` | `/api/showtimes/*/seat-holds` (+ phương án confirm đã chọn) | permitAll |
+| POST/PUT/DELETE | `/api/*Showtime` | `/api/showtimes`, `/api/showtimes/{id}` | STAFF hoặc ADMIN |
+| POST/PUT/DELETE | `/api/*Movie`, `/api/*Genre`, `/api/*Cinema`, `/api/*Room`, `/api/*Seat` | `/api/movies`, `/api/genres`, `/api/cinemas`, `/api/rooms`, `/api/seats` | ADMIN |
+| ALL | `/api/internal/**` | giữ nguyên | permitAll + `X-Internal-Api-Key` kiểm tra trong controller |
+| ALL | `/actuator/**`, `/v3/api-docs/**`, `/swagger-ui/**`, `/error` | giữ nguyên | permitAll |
+| — | mọi path khác | — | authenticated |
+
+Lưu ý thay đổi hành vi cần chấp nhận (theo đúng đặc tả "chuẩn REST"): trước đây mọi `POST`
+không khớp luật nào rơi vào `authenticated()`; sau khi đổi, `POST /api/showtimes/{id}/seat-holds`
+là `permitAll` (tương đương `holdSeats` cũ). Không có thay đổi quyền nào khác.
+
+## 9. Kế hoạch các giai đoạn
+
+| Giai đoạn | Nội dung | Trạng thái |
+| --- | --- | --- |
+| 0 | Baseline test, grep `confirmSeats`, rà phân quyền theo path, viết tài liệu này | **xong** |
+| 1 | movie-service: thêm endpoint RESTful + controller legacy `@Deprecated` + `Deprecation: true`, viết lại `SecurityConfig`, MockMvc test ma trận quyền | **xong** (xem mục 10) |
+| 2 | booking-service (`MovieServiceClient`, `BookingServiceImpl`), rule gateway nếu cần | chờ |
+| 3 | frontend (`movieApi.js`, `movieApi.server.js`, `seatApi.js`, `app/api/bookings/route.js`, `BookingFlow.jsx`, `ShowtimeFlow.jsx`, `HeroSection.jsx`) + đề xuất chuẩn hoá phân trang | chờ |
+| 4 | Postman collections, `docs/api/api-contract.md`, `docs/van-hanh.md`, `docs/testing/*` | chờ |
+| 5 | Grep sạch URL cũ, xoá controller legacy + luật bảo mật cũ, chạy lại toàn bộ test | chờ duyệt riêng |
+
+## 10. Giai đoạn 1 — đã làm
+
+### 10.1 File thay đổi
+
+| File | Thay đổi |
+| --- | --- |
+| `controller/MovieController.java` | viết lại thành `/api/movies` (+ `/titles`, `/search?q=`, `/{id}`, `/{id}/reviews`) |
+| `controller/GenreController.java` | `/api/genres` |
+| `controller/CinemaController.java` | `/api/cinemas`, gộp `getCinemas` + `getCinemasByCity` thành `?city=&movieTitle=` |
+| `controller/RoomController.java` | `/api/rooms` |
+| `controller/SeatController.java` | `/api/rooms/{roomId}/seats` (GET, POST) + `/api/seats/{id}` (GET, PUT, DELETE) |
+| `controller/ShowtimeController.java` | `/api/showtimes`, `/{id}`, `/{id}/seats`, `POST|DELETE /{id}/seat-holds` |
+| `controller/InternalSeatClaimController.java` | thêm `POST /{showtimeId}/seat-confirmations` (phương án A) |
+| `controller/legacy/Legacy*Controller.java` (6 file) | giữ URL cũ, forward sang controller RESTful, `@Deprecated` + `Deprecation: true` + `Link rel="successor-version"` |
+| `controller/legacy/DeprecationSupport.java` | gắn header deprecation, giữ nguyên status/body |
+| `configuration/SecurityConfig.java` | thêm luật theo `HttpMethod` + path mới, giữ toàn bộ luật path cũ |
+| `test/.../controller/RestfulApiSecurityTest.java` | MockMvc + JWT thật, ma trận 4 quyền cho 39 endpoint + test legacy |
+
+### 10.2 Quyết định đã chốt
+
+- **`confirmSeats` → phương án A**: `POST /api/internal/showtimes/{id}/seat-confirmations` với `X-Internal-Api-Key`. Endpoint công khai `/api/confirmSeats` chỉ còn ở controller legacy và sẽ xoá ở giai đoạn 5. Frontend và booking-service không gọi endpoint này nên không phải sửa gì.
+- **`POST /api/rooms/{roomId}/seats`**: `roomId` trong path được dùng để dựng lại `SeatRequest` (ghi đè `roomId` trong body) — không phải tạo DTO mới. Body vẫn phải qua bean validation như cũ, nghĩa là client gửi `roomId` (trùng path) hoặc body thiếu `roomId` sẽ bị 400.
+- **`DELETE /api/showtimes/{id}/seat-holds`**: `seatIds` nhận dạng `1,2,3` qua `@RequestParam List<Long>`, không dùng body. Validate `sessionId`/`seatIds` được dựng lại y như `@Valid` cũ (thông điệp lỗi giữ nguyên) nên vẫn trả 400.
+- **Legacy giữ nguyên status code**: `/api/holdSeats` vẫn trả **200** (không phải 201) nên legacy controller gọi thẳng service thay vì controller RESTful; `/api/holdSeats` không có header `Location`.
+
+### 10.3 Kết quả test
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `mvn test -Dtest=RestfulApiSecurityTest` | **6/6 pass** (39 endpoint × 4 quyền = 156 assertion, cộng test internal key, legacy deprecation, legacy showtime, legacy create) |
+| `mvn test` (toàn bộ movie-service) | **8 test: 7 pass, 1 error** — error duy nhất là `MovieServiceApplicationTests.contextLoads` do DB Supabase không tồn tại, giống baseline ở mục 8.1 |
+
+Ma trận quyền thực tế kiểm chứng: endpoint đọc = 200 cho cả 4 trạng thái; endpoint danh mục = 401 (ẩn danh), 403 (USER), 403 (STAFF), 201/200/204 (ADMIN); endpoint suất chiếu = 401/403/201-200-204/201-200-204; `seat-holds` = 201 và 204 cho cả ẩn danh.

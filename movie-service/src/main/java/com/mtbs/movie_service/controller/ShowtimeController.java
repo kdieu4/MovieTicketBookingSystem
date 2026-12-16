@@ -1,111 +1,127 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mtbs.movie_service.controller;
 
 import com.mtbs.movie_service.domain.dto.request.SeatActionRequest;
 import com.mtbs.movie_service.domain.dto.request.ShowtimeRequest;
 import com.mtbs.movie_service.domain.dto.response.SeatActionResponse;
 import com.mtbs.movie_service.domain.dto.response.ShowtimeResponse;
-import com.mtbs.movie_service.domain.dto.response.ShowtimeSearchResponse;
 import com.mtbs.movie_service.domain.dto.response.ShowtimeSeatResponse;
 import com.mtbs.movie_service.service.ShowtimeService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 
 /**
+ * API suat chieu theo chuan RESTful: tai nguyen la {@code /api/showtimes}.
  *
- * @author quanghieu
+ * <p>Ghe cua suat chieu la {@code /api/showtimes/{id}/seats}; thao tac giu/nha ghe
+ * la tai nguyen con {@code seat-holds}. Endpoint cu ({@code /api/holdSeats}, ...)
+ * van duoc phuc vu trong
+ * {@link com.mtbs.movie_service.controller.legacy.LegacyShowtimeController}.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/showtimes")
 @RequiredArgsConstructor
 public class ShowtimeController {
 
     private final ShowtimeService showtimeService;
 
-    @GetMapping("/getShowtimes")
-    public ResponseEntity<List<ShowtimeResponse>> getAllShowtimes(
-            @RequestParam(required = false) Long movieId) {
+    /**
+     * Danh sach suat chieu. {@code movieId} de loc theo phim; {@code city}, {@code cinema},
+     * {@code date}, {@code movieTitle} de tim suat chieu (gop tu {@code /api/searchShowtimes}).
+     */
+    @GetMapping
+    public ResponseEntity<?> getShowtimes(
+            @RequestParam(required = false) Long movieId,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String cinema,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String movieTitle) {
+        if (city != null && !city.isBlank()) {
+            return ResponseEntity.ok(showtimeService.searchShowtimes(city, cinema, date, movieTitle));
+        }
         if (movieId != null) {
             return ResponseEntity.ok(showtimeService.getShowtimesByMovieId(movieId));
         }
         return ResponseEntity.ok(showtimeService.getAllShowtimes());
     }
 
-    @GetMapping("/getShowtimeById")
-    public ResponseEntity<ShowtimeResponse> getShowtimeById(@RequestParam Long id) {
+    @GetMapping("/{id}")
+    public ResponseEntity<ShowtimeResponse> getShowtimeById(@PathVariable Long id) {
         return ResponseEntity.ok(showtimeService.getShowtimeById(id));
     }
 
-    @GetMapping("/searchShowtimes")
-    public ResponseEntity<List<ShowtimeSearchResponse>> searchShowtimes(
-            @RequestParam String city,
-            @RequestParam(required = false) String cinema,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) String movieTitle) {
-        return ResponseEntity.ok(showtimeService.searchShowtimes(city, cinema, date, movieTitle));
-    }
-
-    @GetMapping("/getSeatsByShowtime")
+    /** Trang thai ghe cua suat chieu. */
+    @GetMapping("/{showtimeId}/seats")
     public ResponseEntity<List<ShowtimeSeatResponse>> getSeatsByShowtime(
-            @RequestParam Long showtimeId,
+            @PathVariable Long showtimeId,
             @RequestParam(required = false) String sessionId) {
         return ResponseEntity.ok(showtimeService.getSeatsByShowtime(showtimeId, sessionId));
     }
 
-    @PostMapping("/holdSeats")
+    /** Giu ghe tam thoi; 409 khi co ghe da bi nguoi khac giu hoac da ban. */
+    @PostMapping("/{showtimeId}/seat-holds")
     public ResponseEntity<SeatActionResponse> holdSeats(
-            @RequestParam Long showtimeId,
+            @PathVariable Long showtimeId,
             @Valid @RequestBody SeatActionRequest request) {
-        return ResponseEntity.ok(showtimeService.holdSeats(showtimeId, request));
+        SeatActionResponse response = showtimeService.holdSeats(showtimeId, request);
+        return ResponseEntity
+                .created(URI.create("/api/showtimes/" + showtimeId + "/seat-holds"))
+                .body(response);
     }
 
-    @PostMapping("/releaseSeats")
-    public ResponseEntity<SeatActionResponse> releaseSeats(
-            @RequestParam Long showtimeId,
-            @Valid @RequestBody SeatActionRequest request) {
-        return ResponseEntity.ok(showtimeService.releaseSeats(showtimeId, request));
+    /** Nha ghe dang giu. Tham so nam trong query de DELETE khong phai mang body. */
+    @DeleteMapping("/{showtimeId}/seat-holds")
+    public ResponseEntity<Void> releaseSeats(
+            @PathVariable Long showtimeId,
+            @RequestParam List<Long> seatIds,
+            @RequestParam String sessionId) {
+        showtimeService.releaseSeats(showtimeId, toSeatActionRequest(sessionId, seatIds));
+        return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/confirmSeats")
-    public ResponseEntity<SeatActionResponse> confirmSeats(
-            @RequestParam Long showtimeId,
-            @Valid @RequestBody SeatActionRequest request) {
-        return ResponseEntity.ok(showtimeService.confirmSeats(showtimeId, request));
-    }
-
-    @PostMapping("/createShowtime")
+    @PostMapping
     public ResponseEntity<ShowtimeResponse> createShowtime(@Valid @RequestBody ShowtimeRequest request) {
         ShowtimeResponse response = showtimeService.createShowtime(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.created(URI.create("/api/showtimes/" + response.showtimeId())).body(response);
     }
 
-    @PutMapping("/updateShowtime")
+    @PutMapping("/{id}")
     public ResponseEntity<ShowtimeResponse> updateShowtime(
-            @RequestParam Long id,
+            @PathVariable Long id,
             @Valid @RequestBody ShowtimeRequest request) {
         return ResponseEntity.ok(showtimeService.updateShowtime(id, request));
     }
 
-    @DeleteMapping("/deleteShowtime")
-    public ResponseEntity<Void> deleteShowtime(@RequestParam Long id) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteShowtime(@PathVariable Long id) {
         showtimeService.deleteShowtime(id);
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/showtimes/{id}")
-    public ResponseEntity<ShowtimeResponse> getShowtimeByIdPath(@PathVariable Long id) {
-
-        return ResponseEntity.ok(showtimeService.getShowtimeById(id));
+    /**
+     * Dung lai dung {@link SeatActionRequest} de giu nguyen validate cua service khi
+     * tham so den tu query thay vi body.
+     */
+    private SeatActionRequest toSeatActionRequest(String sessionId, List<Long> seatIds) {
+        if (sessionId == null || sessionId.isBlank()) {
+            throw new IllegalArgumentException("sessionId không được để trống");
+        }
+        if (sessionId.length() > 100) {
+            throw new IllegalArgumentException("sessionId tối đa 100 ký tự");
+        }
+        if (seatIds == null || seatIds.isEmpty()) {
+            throw new IllegalArgumentException("seatIds không được để trống");
+        }
+        if (seatIds.size() > 10) {
+            throw new IllegalArgumentException("Mỗi lần chỉ được thao tác tối đa 10 ghế");
+        }
+        return new SeatActionRequest(sessionId, seatIds);
     }
 }

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mtbs.movie_service.controller;
 
 import com.mtbs.movie_service.domain.dto.request.MovieRequest;
@@ -17,20 +13,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
+
 /**
+ * API phim theo chuẩn RESTful: tài nguyên là {@code /api/movies}.
  *
- * @author quanghieu
+ * <p>Tham số lọc và phân trang nằm trong query, id nằm trong path. Endpoint cũ
+ * dạng RPC ({@code /api/getMovies}, ...) vẫn được phục vụ trong
+ * {@link com.mtbs.movie_service.controller.legacy.LegacyMovieController}.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/movies")
 @RequiredArgsConstructor
 public class MovieController {
 
     private final MovieService movieService;
     private final TmdbService tmdbService;
 
-    @GetMapping("/getMovies")
+    /** Danh sách phim, có thể lọc theo trạng thái, thể loại, tên. */
+    @GetMapping
     public ResponseEntity<?> getMovies(
             @RequestParam(required = false) MovieStatus status,
             @RequestParam(required = false) List<Long> genreIds,
@@ -45,45 +47,47 @@ public class MovieController {
                 status, genreIds, title, page == null ? 0 : page, size == null ? 0 : size));
     }
 
-    @GetMapping("/getMovieTitles")
+    /** Chi tra ten phim, dung cho dropdown va SEO. */
+    @GetMapping("/titles")
     public ResponseEntity<List<String>> getMovieTitles(@RequestParam(required = false) MovieStatus status) {
         return ResponseEntity.ok(movieService.getMovieTitles(status));
     }
 
-    @GetMapping("/searchMovies")
+    /** Tim phim theo tu khoa (du lieu lay tu TMDB). */
+    @GetMapping("/search")
     public ResponseEntity<List<MovieResponse>> searchMovies(
-            @RequestParam String keyword,
+            @RequestParam("q") String q,
             @RequestParam(defaultValue = "6") int limit) {
-        return ResponseEntity.ok(movieService.searchByKeyword(keyword, limit));
+        return ResponseEntity.ok(movieService.searchByKeyword(q, limit));
     }
 
-    @GetMapping("/getMovieById")
-    public ResponseEntity<MovieResponse> getMovieById(@RequestParam Long id) {
+    @GetMapping("/{id}")
+    public ResponseEntity<MovieResponse> getMovieById(@PathVariable Long id) {
         return ResponseEntity.ok(movieService.getMovieById(id));
     }
 
     /** Review lay tu TMDB cho trang chi tiet phim. */
-    @GetMapping("/getMovieReviews")
-    public ResponseEntity<List<TmdbReviewResponse>> getMovieReviews(@RequestParam Long movieId) {
-        return ResponseEntity.ok(tmdbService.getReviews(movieId));
+    @GetMapping("/{id}/reviews")
+    public ResponseEntity<List<TmdbReviewResponse>> getMovieReviews(@PathVariable Long id) {
+        return ResponseEntity.ok(tmdbService.getReviews(id));
     }
 
-    @PostMapping("/createMovie")
+    @PostMapping
     public ResponseEntity<MovieResponse> createMovie(@Valid @RequestBody MovieRequest request) {
         MovieResponse response = movieService.createMovie(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.created(URI.create("/api/movies/" + response.movieId())).body(response);
     }
 
-    @PutMapping("/updateMovie")
+    @PutMapping("/{id}")
     public ResponseEntity<MovieResponse> updateMovie(
-            @RequestParam Long id,
+            @PathVariable Long id,
             @Valid @RequestBody MovieRequest request) {
         return ResponseEntity.ok(movieService.updateMovie(id, request));
     }
 
-    @DeleteMapping("/deleteMovie")
-    public ResponseEntity<Void> deleteMovie(@RequestParam Long id) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMovie(@PathVariable Long id) {
         movieService.deleteMovie(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

@@ -22,10 +22,16 @@ import java.util.Base64;
 /**
  * Xac thuc JWT do auth-service phat hanh va phan quyen API cua movie-service.
  *
- * <p>Tra cuu phim/lich chieu/ghe la API cong khai. Giu/nha/ghep ghe la thao tac
- * tam thoi nen van cho phep khach chua dang nhap (booking se kiem tra dang nhap).
- * Quan ly suat chieu danh cho STAFF/ADMIN, quan ly danh muc phim/rap/phong/ghe
- * danh cho ADMIN. API noi bo duoc bao ve bang X-Internal-Api-Key tai controller.
+ * <p>Luot 1 (dang dung): path RESTful {@code /api/movies}, {@code /api/genres},
+ * {@code /api/cinemas}, {@code /api/rooms}, {@code /api/seats}, {@code /api/showtimes}.
+ * Tra cuu phim/lich chieu/ghe la API cong khai. Giu/nha ghe la thao tac tam thoi nen
+ * van cho phep khach chua dang nhap. Quan ly suat chieu danh cho STAFF/ADMIN, quan ly
+ * danh muc phim/rap/phong/ghe danh cho ADMIN. API noi bo duoc bao ve bang
+ * X-Internal-Api-Key tai controller.
+ *
+ * <p>Luot 2 (legacy, xoa o giai doan 5): cac path KIEU RPC {@code /api/get*},
+ * {@code /api/create*}, {@code /api/holdSeats}... giu nguyen quyen nhu truoc de
+ * client chua kip chuyen van chay dung.
  */
 @Configuration
 @EnableWebSecurity
@@ -40,16 +46,48 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // ---------- RESTful ----------
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/movies", "/api/movies/**",
+                                "/api/genres", "/api/genres/**",
+                                "/api/cinemas", "/api/cinemas/**",
+                                "/api/rooms", "/api/rooms/**",
+                                "/api/seats/**",
+                                "/api/showtimes", "/api/showtimes/**",
+                                "/api/instance-info")
+                        .permitAll()
+                        // Giu/nha ghe la thao tac tam thoi, khach chua dang nhap van lam duoc.
+                        .requestMatchers(HttpMethod.POST, "/api/showtimes/*/seat-holds").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/showtimes/*/seat-holds").permitAll()
+                        // Quan ly danh muc: ADMIN.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/movies", "/api/genres", "/api/cinemas",
+                                "/api/rooms", "/api/rooms/*/seats")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/movies/*", "/api/genres/*", "/api/cinemas/*",
+                                "/api/rooms/*", "/api/seats/*")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/movies/*", "/api/genres/*", "/api/cinemas/*",
+                                "/api/rooms/*", "/api/seats/*")
+                        .hasRole("ADMIN")
+                        // Quan ly suat chieu: STAFF hoac ADMIN.
+                        .requestMatchers(HttpMethod.POST, "/api/showtimes").hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/showtimes/*").hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/showtimes/*").hasAnyRole("STAFF", "ADMIN")
+                        // ---------- Ket thuc RESTful ----------
+                        // Xac thuc bang X-Internal-Api-Key trong InternalSeatClaimController.
+                        .requestMatchers("/api/internal/**").permitAll()
+                        .requestMatchers("/actuator/**", "/v3/api-docs/**",
+                                "/swagger-ui/**", "/swagger-ui.html", "/error")
+                        .permitAll()
+                        // ---------- Legacy (xoa o giai doan 5) ----------
                         .requestMatchers(HttpMethod.GET,
                                 "/api/get*", "/api/search*", "/api/showtimes/**", "/api/instance-info")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/holdSeats", "/api/releaseSeats", "/api/confirmSeats")
-                        .permitAll()
-                        // Xac thuc bang X-Internal-Api-Key trong InternalSeatClaimController.
-                        .requestMatchers("/api/internal/**").permitAll()
-                        .requestMatchers("/actuator/**", "/v3/api-docs/**",
-                                "/swagger-ui/**", "/swagger-ui.html", "/error")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/createShowtime")
                         .hasAnyRole("STAFF", "ADMIN")
@@ -66,6 +104,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/deleteMovie", "/api/deleteGenre",
                                 "/api/deleteCinema", "/api/deleteRoom", "/api/deleteSeat")
                         .hasRole("ADMIN")
+                        // ---------- Ket thuc legacy ----------
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
                         .jwtAuthenticationConverter(jwtAuthenticationConverter())));

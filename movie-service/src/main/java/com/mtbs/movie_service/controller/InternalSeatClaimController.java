@@ -1,6 +1,8 @@
 package com.mtbs.movie_service.controller;
 
+import com.mtbs.movie_service.domain.dto.request.SeatActionRequest;
 import com.mtbs.movie_service.domain.dto.request.SeatClaimRequest;
+import com.mtbs.movie_service.domain.dto.response.SeatActionResponse;
 import com.mtbs.movie_service.domain.dto.response.SeatClaimResponse;
 import com.mtbs.movie_service.service.impl.ShowtimeServiceImpl;
 
@@ -41,6 +43,23 @@ public class InternalSeatClaimController {
 
         return ResponseEntity.ok(
                 showtimeService.claimSeatsForBooking(
+                        showtimeId,
+                        request));
+    }
+
+    /**
+     * Chot ghe da thanh toan (HOLDING -> BOOKED). Chi booking-service goi, dung
+     * cho thay cho {@code POST /api/confirmSeats} da bi thay the.
+     */
+    @PostMapping("/{showtimeId}/seat-confirmations")
+    public ResponseEntity<SeatActionResponse> confirmSeats(
+            @RequestHeader(value = "X-Internal-Api-Key", required = false) String providedKey,
+            @PathVariable Long showtimeId,
+            @Valid @RequestBody SeatActionRequest request) {
+        validateInternalKey(providedKey);
+
+        return ResponseEntity.ok(
+                showtimeService.confirmSeats(
                         showtimeId,
                         request));
     }

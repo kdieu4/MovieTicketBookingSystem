@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mtbs.movie_service.controller;
 
 import com.mtbs.movie_service.domain.dto.request.GenreRequest;
@@ -10,48 +6,50 @@ import com.mtbs.movie_service.service.GenreService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 
 /**
+ * API the loai theo chuan RESTful: tai nguyen la {@code /api/genres}.
  *
- * @author quanghieu
+ * <p>Endpoint cu ({@code /api/getGenres}, ...) van duoc phuc vu trong
+ * {@link com.mtbs.movie_service.controller.legacy.LegacyGenreController}.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/genres")
 @RequiredArgsConstructor
 public class GenreController {
 
     private final GenreService genreService;
 
-    @GetMapping("/getGenres")
+    @GetMapping
     public ResponseEntity<List<GenreResponse>> getAllGenres() {
         return ResponseEntity.ok(genreService.getAllGenres());
     }
 
-    @GetMapping("/getGenreById")
-    public ResponseEntity<GenreResponse> getGenreById(@RequestParam Long id) {
+    @GetMapping("/{id}")
+    public ResponseEntity<GenreResponse> getGenreById(@PathVariable Long id) {
         return ResponseEntity.ok(genreService.getGenreById(id));
     }
 
-    @PostMapping("/createGenre")
+    @PostMapping
     public ResponseEntity<GenreResponse> createGenre(@Valid @RequestBody GenreRequest request) {
         GenreResponse response = genreService.createGenre(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.created(URI.create("/api/genres/" + response.genreId())).body(response);
     }
 
-    @PutMapping("/updateGenre")
+    @PutMapping("/{id}")
     public ResponseEntity<GenreResponse> updateGenre(
-            @RequestParam Long id,
+            @PathVariable Long id,
             @Valid @RequestBody GenreRequest request) {
         return ResponseEntity.ok(genreService.updateGenre(id, request));
     }
 
-    @DeleteMapping("/deleteGenre")
-    public ResponseEntity<Void> deleteGenre(@RequestParam Long id) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteGenre(@PathVariable Long id) {
         genreService.deleteGenre(id);
         return ResponseEntity.noContent().build();
     }
