@@ -313,3 +313,16 @@ toàn bộ movie-service: **13 test, 12 pass, 1 error** (`contextLoads` do Supab
 | `docs/testing/integration-test.md` | URL/status mới cho P-01..P-03, SETUP-FIX-01, C-01 (201); ghi chú rõ hai file log `.txt` là output newman của lần chạy 22/11/2026 trước khi chuyển RESTful nên được giữ nguyên làm bằng chứng lịch sử |
 | `api-gateway` test | `InternalPathBlockFilterTests`: `/api/getMovies` → `/api/movies` |
 | Kiểm chứng | `postman collection lint` 4 collection: 0 error, 0 warning (13 + 61 + 12 + 44 request). `mvn test` api-gateway: **5/5 pass** |
+
+## 13. Việc để làm sau
+
+Ghi nhận trong lúc rà soát và chạy thật stack ngày 2026-12-16 (chưa xử lý, chưa thuộc
+phạm vi chuyển RESTful):
+
+| # | Vấn đề | Chi tiết | Hướng xử lý |
+| --- | --- | --- | --- |
+| 1 | Endpoint mock thanh toán luôn bật | `payment-service`: `MockPaymentController` (`POST /api/v1/payments/mock`) **không** có `@Profile`, `@ConditionalOnProperty` hay cờ cấu hình nào; `SecurityConfig` chỉ bắt `authenticated()` (JWT), không giới hạn role — nên ở mọi môi trường bất kỳ ai có token hợp lệ và là chủ đơn đều gọi được để chuyển giao dịch sang `SUCCESS`/`FAILED` | Chuyển sang `@Profile("dev")` hoặc `@ConditionalOnProperty`, tắt mặc định khi chạy production |
+| 2 | Giá trị bí mật mặc định đã commit | `JWT_SECRET` (fallback dev trong `application.properties` của auth/movie/booking/payment/gateway) và `app.internal-api-key` (fallback trong movie-service) đang có giá trị mặc định nằm trong repo; nếu môi trường thiếu biến, dịch vụ vẫn lên với khoá dev | Bắt buộc khai báo biến môi trường và fail fast khi thiếu (không để default), hoặc sinh khoá khi build |
+| 3 | `POST /auth/register` không rollback khi đồng bộ user-service lỗi | Khi auth-service gọi user-service thất bại (đã gặp: `USER_SERVICE_BASE_URL` trỏ thẳng `localhost` làm `@LoadBalanced` báo `No instances available for localhost`), client nhận 500 nhưng dòng ở `mtbs_auth.users` (và role nếu đã cấp) **vẫn còn**, `public.users` **không có** → hồ sơ mồ côi; người dùng đăng nhập được nhưng thiếu profile, và không thể đăng ký lại vì `existsByEmail` chặn | Xoá bù khi `syncUserProfile` lỗi, hoặc dùng outbox/retry + đánh dấu trạng thái `PENDING_PROFILE` thay vì đã `ACTIVE` |
+| 4 | `GET /api/showtimes` không phân trang | Trả toàn bộ bảng: 84 600 suất chiếu ≈ 560 KB – 1,04 MB cho một lần gọi, server mất 4,5 – 5,2 s; các script test `SETUP-FIX-*` phải tải hết danh sách rồi mới lọc | Thêm `page`/`size` (hoặc bắt buộc `movieId`/`cinemaId`/`date`) và giới hạn mặc định; cập nhật script test dùng tham số lọc |
+| 5 | `contextLoads` của movie-service phụ thuộc DB ngoài | Test Spring Boot `contextLoads` (và `SecurityConfigTest`/`RestfulApiSecurityTest` khi chạy cả bộ) khởi động ngữ cảnh với datasource thật (Supabase) → chỉ chạy được khi có `.env` và mạng; chạy offline hoặc máy khác là lỗi | Tách thành integration test có profile riêng, dùng Testcontainers/H2 cho `contextLoads`, giữ test đơn vị không cần DB |
