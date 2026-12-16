@@ -1,0 +1,26 @@
+$kind: http-request
+name: "P-13 Ghế thứ hai trống lại sau khi nhả - 200"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seats"
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required = ["showtimeId", "releaseSeatId"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy P-10 và P-12 trước");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Provider trả 200", () => pm.response.to.have.status(200));
+      const seats = pm.response.json();
+      const seat = (Array.isArray(seats) ? seats : [])
+        .find(x => String(x.id) === String(pm.variables.get("releaseSeatId")));
+      pm.test("Ghế thứ hai không còn bị giữ", () => pm.expect(seat.holdUntil).to.be.oneOf([null, undefined]));
+      pm.test("Ghế thứ hai chưa bán", () => pm.expect(seat.isSold).to.be.false);
+      pm.test("Ghế thứ hai không còn thuộc phiên của tôi", () => pm.expect(seat.heldByMe).to.be.false);
+    language: text/javascript
+order: 10300

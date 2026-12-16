@@ -1,0 +1,34 @@
+$kind: http-request
+name: "P-09c Internal API xác nhận ghế đã thanh toán khi có key - 200"
+url: "{{movieBaseUrl}}/api/internal/showtimes/{{showtimeId}}/seat-confirmations"
+method: POST
+headers:
+  "Content-Type": "application/json"
+  "X-Internal-Api-Key": "{{internalApiKey}}"
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "sessionId": "{{sessionId}}",
+      "seatIds": [{{seatId}}]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // P-09a đã giữ ghế bằng đúng sessionId này nên chốt ghế phải trả 200.
+      const required = ["showtimeId", "seatId", "sessionId", "internalApiKey"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy các bước SETUP ở đầu folder này");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Chốt ghế thành công", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test("Đúng ghế đã chốt", () => pm.expect(body.seatIds.map(String)).to.include(String(pm.variables.get("seatId"))));
+      pm.test("Đã chốt thì không còn hạn giữ chỗ", () => pm.expect(body.holdUntil).to.be.oneOf([null, undefined]));
+    language: text/javascript
+order: 9500

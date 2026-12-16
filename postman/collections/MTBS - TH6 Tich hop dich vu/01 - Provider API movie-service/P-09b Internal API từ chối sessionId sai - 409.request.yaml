@@ -1,0 +1,37 @@
+$kind: http-request
+name: "P-09b Internal API từ chối sessionId sai - 409"
+url: "{{movieBaseUrl}}/api/internal/showtimes/{{showtimeId}}/seat-confirmations"
+method: POST
+headers:
+  "Content-Type": "application/json"
+  "X-Internal-Api-Key": "{{internalApiKey}}"
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "sessionId": "{{sessionId}}-sai",
+      "seatIds": [{{seatId}}]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Ghế đang HOLDING nhưng thuộc sessionId khác: Provider phải trả 409,
+      // không được chốt ghế của người khác.
+      const required = ["showtimeId", "seatId", "sessionId", "internalApiKey"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy các bước SETUP ở đầu folder này");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("sessionId sai bị từ chối 409", () => pm.response.to.have.status(409));
+      const body = pm.response.json();
+      pm.test("Có thông báo lỗi, không có stack trace", () => {
+        pm.expect(body.message).to.be.a("string").and.not.empty;
+        pm.expect(JSON.stringify(body)).to.not.include("java.");
+      });
+    language: text/javascript
+order: 9400

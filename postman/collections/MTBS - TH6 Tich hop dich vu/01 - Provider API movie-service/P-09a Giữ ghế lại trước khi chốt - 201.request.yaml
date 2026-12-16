@@ -1,0 +1,33 @@
+$kind: http-request
+name: "P-09a Giữ ghế lại trước khi chốt - 201"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seat-holds"
+method: POST
+headers:
+  "Content-Type": "application/json"
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "sessionId": "{{sessionId}}",
+      "seatIds": [{{seatId}}]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // P-07 đã nhả ghế của booking, nên phải giữ lại ghế bằng {{sessionId}}
+      // trước khi P-09 chốt ghế (HOLDING -> BOOKED).
+      const required = ["showtimeId", "seatId", "sessionId"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy các bước SETUP ở đầu folder này");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Giữ lại ghế thành công", () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test("Có hạn giữ ghế", () => pm.expect(body.holdUntil).to.be.a("string").and.not.empty);
+    language: text/javascript
+order: 9300

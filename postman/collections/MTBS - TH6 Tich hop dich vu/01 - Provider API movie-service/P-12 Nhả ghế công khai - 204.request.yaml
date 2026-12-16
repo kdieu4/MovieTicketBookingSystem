@@ -1,0 +1,26 @@
+$kind: http-request
+name: "P-12 Nhả ghế công khai - 204"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seat-holds?seatIds={{releaseSeatId}}&sessionId={{sessionId}}"
+queryParams:
+  - key: "seatIds"
+    value: "{{releaseSeatId}}"
+  - key: "sessionId"
+    value: "{{sessionId}}"
+method: DELETE
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required = ["showtimeId", "releaseSeatId", "sessionId"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy P-10 và P-11 trước");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Nhả ghế trả 204", () => pm.response.to.have.status(204));
+      pm.test("204 không có body", () => pm.expect(pm.response.text()).to.be.oneOf([null, undefined, ""]));
+    language: text/javascript
+order: 10200

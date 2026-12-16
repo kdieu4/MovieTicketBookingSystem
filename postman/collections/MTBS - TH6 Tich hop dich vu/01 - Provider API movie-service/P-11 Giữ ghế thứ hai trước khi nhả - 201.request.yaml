@@ -1,0 +1,31 @@
+$kind: http-request
+name: "P-11 Giữ ghế thứ hai trước khi nhả - 201"
+url: "{{movieBaseUrl}}/api/showtimes/{{showtimeId}}/seat-holds"
+method: POST
+headers:
+  "Content-Type": "application/json"
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "sessionId": "{{sessionId}}",
+      "seatIds": [{{releaseSeatId}}]
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const required = ["showtimeId", "releaseSeatId", "sessionId"];
+      const missing = required.filter(function (k) { return !pm.variables.get(k); });
+      if (missing.length) {
+          throw new Error("Thiếu biến " + missing.join(", ") + " - chạy P-10 trước");
+      }
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Giữ ghế thứ hai thành công", () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test("Có hạn giữ ghế", () => pm.expect(body.holdUntil).to.be.a("string").and.not.empty);
+    language: text/javascript
+order: 10100

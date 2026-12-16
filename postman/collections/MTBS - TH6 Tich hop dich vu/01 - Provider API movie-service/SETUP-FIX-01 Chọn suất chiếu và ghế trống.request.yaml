@@ -7,7 +7,7 @@ auth:
 scripts:
   - type: beforeRequest
     code: |-
-      ["showtimeId","seatId","holdUntil","sessionId","providerBookingId","bookingId","paymentId","idemBookingId","idemRequestId","failBookingId","seatBefore"].forEach(function (k) { pm.collectionVariables.unset(k); });
+      ["showtimeId","seatId","releaseSeatId","holdUntil","sessionId","providerBookingId","bookingId","paymentId","idemBookingId","idemRequestId","failBookingId","seatBefore"].forEach(function (k) { pm.collectionVariables.unset(k); });
       pm.collectionVariables.set("sessionId", "th6-" + Date.now() + "-" + Math.floor(Math.random() * 100000));
       pm.collectionVariables.set("providerBookingId", String(900000 + Math.floor(Math.random() * 99999)));
       const required = ["movieBaseUrl"];
