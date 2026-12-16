@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { BRAND_NAME } from '@/styles/tokens';
 import AccountMenu from '@/components/account/AccountMenu';
 import { getSession } from '@/services/authApi';
+import { MOVIE_API_PATHS, movieUrl } from '@/services/movieEndpoints';
 import { Button } from 'glisse';
 import { GlassSearch, GlassTabs } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
@@ -50,7 +51,7 @@ async function searchMoviesLayer(query, signal) {
   await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS));
   if (signal.aborted) return [];
   const res = await fetch(
-    `${API_BASE}/searchMovies?keyword=${encodeURIComponent(keyword)}&limit=${SEARCH_LIMIT}`,
+    movieUrl(API_BASE, MOVIE_API_PATHS.movieSearch, { q: keyword, limit: SEARCH_LIMIT }),
     { signal }
   );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { GlassButton } from '@/components/liquid-glass';
+import { MOVIE_API_PATHS, movieUrl } from '@/services/movieEndpoints';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
@@ -152,7 +153,7 @@ export default function HeroSection({
   const loadCities = useCallback(async () => {
     setCitiesStatus('loading');
     try {
-      const res = await fetch(`${API_BASE_URL}/getCities`);
+      const res = await fetch(movieUrl(API_BASE_URL, MOVIE_API_PATHS.cinemaCities));
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (Array.isArray(data) && data.length > 0) {
@@ -188,8 +189,9 @@ export default function HeroSection({
     setCinemasLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ city: selectedCity, movieTitle: movie });
-        const res = await fetch(`${API_BASE_URL}/getCinemasByCity?${params}`);
+        const res = await fetch(
+          movieUrl(API_BASE_URL, MOVIE_API_PATHS.cinemas, { city: selectedCity, movieTitle: movie })
+        );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (cancelled) return;

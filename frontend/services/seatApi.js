@@ -1,3 +1,5 @@
+import { MOVIE_API_PATHS, movieUrl } from './movieEndpoints';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api';
 const SESSION_KEY = 'mtbs-booking-session-id';
 
@@ -29,11 +31,10 @@ export function invalidateSeats(showtimeId) {
 }
 
 async function requestSeats(showtimeId, signal) {
-  const params = new URLSearchParams({
-    showtimeId: String(showtimeId),
+  const url = movieUrl(API_BASE_URL, MOVIE_API_PATHS.showtimeSeats(showtimeId), {
     sessionId: getSessionId(),
   });
-  const res = await fetch(`${API_BASE_URL}/getSeatsByShowtime?${params}`, {
+  const res = await fetch(url, {
     signal,
     cache: 'no-store',
   });

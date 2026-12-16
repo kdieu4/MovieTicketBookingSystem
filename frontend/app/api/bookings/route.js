@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MOVIE_API_PATHS, movieUrl } from "@/services/movieEndpoints";
 
 const BOOKING_SERVICE_URL =
   process.env.BOOKING_SERVICE_URL || "http://localhost:8080";
@@ -207,14 +208,16 @@ export async function GET(request) {
       Promise.all(
         showtimeIds.map(async (showtimeId) => [
           showtimeId,
-          await getJson(`${MOVIE_SERVICE_URL}/api/getShowtimeById?id=${showtimeId}`),
+          await getJson(
+            movieUrl(`${MOVIE_SERVICE_URL}/api`, MOVIE_API_PATHS.showtime(showtimeId)),
+          ),
         ]),
       ),
       Promise.all(
         showtimeIds.map(async (showtimeId) => [
           showtimeId,
           await getJson(
-            `${MOVIE_SERVICE_URL}/api/getSeatsByShowtime?showtimeId=${showtimeId}`,
+            movieUrl(`${MOVIE_SERVICE_URL}/api`, MOVIE_API_PATHS.showtimeSeats(showtimeId)),
           ),
         ]),
       ),
@@ -240,7 +243,9 @@ export async function GET(request) {
     const movieEntries = await Promise.all(
       [...movieIds].map(async (movieId) => [
         movieId,
-        await getJson(`${MOVIE_SERVICE_URL}/api/getMovieById?id=${movieId}`),
+        await getJson(
+          movieUrl(`${MOVIE_SERVICE_URL}/api`, MOVIE_API_PATHS.movie(movieId)),
+        ),
       ]),
     );
 

@@ -9,6 +9,7 @@ import { IconClose } from '@/components/common/Icons';
 import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
 import { getCachedSeats, getSessionId, invalidateSeats, loadSeats } from '@/services/seatApi';
+import { MOVIE_API_PATHS, joinIds, movieUrl } from '@/services/movieEndpoints';
 import PaymentQrModal from './PaymentQrModal';
 import { createBooking } from '@/services/bookingApi';
 import { createVNPayPayment, waitForPayment } from '@/services/paymentApi';
@@ -192,8 +193,9 @@ function sameIds(a, b) {
 }
 
 // Gọi API giữ / trả ghế. Ném lỗi kèm thông báo từ backend nếu thất bại.
-async function seatAction(action, showtimeId, body) {
-  const res = await fetch(`${API_BASE_URL}/${action}?showtimeId=${showtimeId}`, {
+// Giữ ghế: POST /api/showtimes/{id}/seat-holds, trả 201 kèm holdUntil.
+async function holdSeats(showtimeId, body) {
+  const res = await fetch(movieUrl(API_BASE_URL, MOVIE_API_PATHS.seatHolds(showtimeId)), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -203,6 +205,20 @@ async function seatAction(action, showtimeId, body) {
     throw new Error(data?.message || 'Không thể cập nhật ghế, vui lòng thử lại.');
   }
   return data;
+}
+
+// Nhả ghế: DELETE /api/showtimes/{id}/seat-holds?seatIds=..&sessionId=.. (204, không có body).
+async function releaseSeats(showtimeId, { sessionId, seatIds }) {
+  const url = movieUrl(API_BASE_URL, MOVIE_API_PATHS.seatHolds(showtimeId), {
+    seatIds: joinIds(seatIds),
+    sessionId,
+  });
+  const res = await fetch(url, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.message || 'Không thể cập nhật ghế, vui lòng thử lại.');
+  }
+  return null;
 }
 
 /**
@@ -330,7 +346,7 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
     holdRef.current = { showtimeId: null, seatIds: [] };
     if (showtimeId && seatIds.length > 0) {
       invalidateSeats(showtimeId);
-      seatAction('releaseSeats', showtimeId, { sessionId: getSessionId(), seatIds }).catch(() => {});
+      releaseSeats(showtimeId, { sessionId: getSessionId(), seatIds }).catch(() => {});
     }
   }, []);
 
@@ -373,12 +389,14 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
       try {
         // Gửi tên phim lên backend để lọc theo phim; ngày được lọc ở frontend
         // để người dùng gõ một phần tên phim vẫn tìm ra và có thể đổi ngày mà không phải tải lại.
-        const params = new URLSearchParams({ city: filters.city, movieTitle: filters.movieTitle });
-        if (filters.cinema && filters.cinema !== 'Tất cả rạp') params.set('cinema', filters.cinema);
-
-        const res = await fetch(`${API_BASE_URL}/searchShowtimes?${params}`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          movieUrl(API_BASE_URL, MOVIE_API_PATHS.showtimes, {
+            city: filters.city,
+            cinema: filters.cinema && filters.cinema !== 'Tất cả rạp' ? filters.cinema : '',
+            movieTitle: filters.movieTitle,
+          }),
+          { signal: controller.signal }
+        );
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const list = Array.isArray(data) ? data : [];
@@ -591,9 +609,9 @@ export default function ShowtimeFlow({ filters, searchId, onSearchSettled, onCon
     pendingRef.current += 1;
     try {
       if (isSelected) {
-        await seatAction('releaseSeats', showtimeId, { sessionId: getSessionId(), seatIds: [seat.id] });
+        await releaseSeats(showtimeId, { sessionId: getSessionId(), seatIds: [seat.id] });
       } else {
-        const result = await seatAction('holdSeats', showtimeId, {
+        const result = await holdSeats(showtimeId, {
           sessionId: getSessionId(),
           seatIds: [seat.id],
         });

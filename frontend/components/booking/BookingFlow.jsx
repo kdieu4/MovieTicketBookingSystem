@@ -10,6 +10,7 @@ import { IconClose } from '@/components/common/Icons';
 import { GlassButton } from '@/components/liquid-glass';
 import { BrandGlassButton } from '@/components/common/BrandButton';
 import { getCachedSeats, getSessionId, invalidateSeats, loadSeats } from '@/services/seatApi';
+import { MOVIE_API_PATHS, joinIds, movieUrl } from '@/services/movieEndpoints';
 import { createBooking } from '@/services/bookingApi';
 import { createVNPayPayment, waitForPayment } from '@/services/paymentApi';
 import { savePaymentSnapshot } from '@/utils/paymentSnapshot';
@@ -199,9 +200,10 @@ function sameIds(a, b) {
   return a.length === b.length && a.every((s, i) => s.id === b[i].id);
 }
 
-// Gọi API giữ / trả ghế. Ném lỗi kèm thông báo từ backend nếu thất bại.
-async function seatAction(action, showtimeId, body) {
-  const res = await fetch(`${API_BASE_URL}/${action}?showtimeId=${showtimeId}`, {
+// Giữ ghế: POST /api/showtimes/{id}/seat-holds, trả 201 kèm holdUntil.
+// Ném lỗi kèm thông báo từ backend nếu thất bại (409 khi ghế đã có người giữ/bán).
+async function holdSeats(showtimeId, body) {
+  const res = await fetch(movieUrl(API_BASE_URL, MOVIE_API_PATHS.seatHolds(showtimeId)), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -213,13 +215,23 @@ async function seatAction(action, showtimeId, body) {
   return data;
 }
 
+// Nhả ghế: DELETE /api/showtimes/{id}/seat-holds?seatIds=..&sessionId=.. (204, không có body).
+async function releaseSeats(showtimeId, { sessionId, seatIds }) {
+  const url = movieUrl(API_BASE_URL, MOVIE_API_PATHS.seatHolds(showtimeId), {
+    seatIds: joinIds(seatIds),
+    sessionId,
+  });
+  const res = await fetch(url, { method: 'DELETE' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.message || 'Không thể cập nhật ghế, vui lòng thử lại.');
+  }
+  return null;
+}
+
 // GET một danh sách từ backend, bỏ qua các tham số rỗng. Luôn trả về mảng.
 async function fetchList(path, params, signal) {
-  const query = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value) query.set(key, value);
-  });
-  const res = await fetch(`${API_BASE_URL}/${path}?${query}`, { signal });
+  const res = await fetch(movieUrl(API_BASE_URL, path, params), { signal });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
   return Array.isArray(data) ? data : [];
@@ -254,7 +266,7 @@ const citiesCache = new Map();
 // Gọi khi người dùng đưa chuột vào nút đặt vé, để khi bấm thì danh sách thành phố đã sẵn
 export function prefetchCities(movieTitle) {
   if (!movieTitle || citiesCache.has(movieTitle)) return;
-  fetchList('getCities', { movieTitle })
+  fetchList(MOVIE_API_PATHS.cinemaCities, { movieTitle })
     .then((list) => citiesCache.set(movieTitle, uniqueByName(list.map(toCity))))
     .catch(() => {});
 }
@@ -423,7 +435,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
     holdRef.current = { showtimeId: null, seatIds: [] };
     if (showtimeId && seatIds.length > 0) {
       invalidateSeats(showtimeId);
-      seatAction('releaseSeats', showtimeId, { sessionId: getSessionId(), seatIds }).catch(() => {});
+      releaseSeats(showtimeId, { sessionId: getSessionId(), seatIds }).catch(() => {});
     }
   }, []);
 
@@ -486,7 +498,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
     const controller = new AbortController();
     setCities({ status: 'loading', items: [] });
 
-    fetchList('getCities', { movieTitle: key }, controller.signal)
+    fetchList(MOVIE_API_PATHS.cinemaCities, { movieTitle: key }, controller.signal)
       .then((list) => {
         const items = uniqueByName(list.map(toCity));
         citiesCache.set(key, items);
@@ -512,7 +524,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
     const controller = new AbortController();
     setCinemas({ status: 'loading', items: [] });
 
-    fetchList('getCinemasByCity', { city, movieTitle: movieQuery }, controller.signal)
+    fetchList(MOVIE_API_PATHS.cinemas, { city, movieTitle: movieQuery }, controller.signal)
       .then((list) => {
         const items = uniqueByName(list.map(toCinema));
         setCinemas({ status: items.length > 0 ? 'ready' : 'empty', items });
@@ -538,7 +550,7 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
     setShowtimes({ status: 'loading', items: [] });
 
     fetchList(
-      'searchShowtimes',
+      MOVIE_API_PATHS.showtimes,
       { city, cinema: cinema === ALL_CINEMAS ? '' : cinema, movieTitle: movieQuery },
       controller.signal
     )
@@ -783,9 +795,9 @@ export default function BookingFlow({ filters, searchId, onSearchSettled, onCont
     pendingRef.current += 1;
     try {
       if (isSelected) {
-        await seatAction('releaseSeats', showtimeId, { sessionId: getSessionId(), seatIds: [seat.id] });
+        await releaseSeats(showtimeId, { sessionId: getSessionId(), seatIds: [seat.id] });
       } else {
-        const result = await seatAction('holdSeats', showtimeId, {
+        const result = await holdSeats(showtimeId, {
           sessionId: getSessionId(),
           seatIds: [seat.id],
         });

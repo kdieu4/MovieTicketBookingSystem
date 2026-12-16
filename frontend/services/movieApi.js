@@ -1,3 +1,5 @@
+import { MOVIE_API_PATHS, movieUrl } from './movieEndpoints';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api';
 
 async function handleResponse(res) {
@@ -69,10 +71,14 @@ function movieFacets(payload) {
 }
 
 async function fetchMoviePage(status, { genreIds, page = 0, size = MOVIE_PAGE_SIZE } = {}) {
-  const params = new URLSearchParams({ status, page: String(page), size: String(size) });
-  if (genreIds?.length) params.set('genreIds', genreIds.join(','));
+  const url = movieUrl(API_BASE_URL, MOVIE_API_PATHS.movies, {
+    status,
+    page,
+    size,
+    genreIds: genreIds?.length ? genreIds.join(',') : undefined,
+  });
 
-  const res = await fetch(`${API_BASE_URL}/getMovies?${params.toString()}`, { cache: 'no-store' });
+  const res = await fetch(url, { cache: 'no-store' });
   const payload = await handleResponse(res);
 
   return { ...mapPage(payload, mapMovie), facets: movieFacets(payload) };
@@ -88,12 +94,10 @@ export function fetchComingSoonMoviesPage(options) {
 
 /** Một trang rạp; truyền city để lọc theo thành phố. */
 export async function fetchCinemasPage({ city, page = 0, size = CINEMA_PAGE_SIZE } = {}) {
-  const params = new URLSearchParams({ page: String(page), size: String(size) });
-  const path = city
-    ? `/getCinemasByCity?city=${encodeURIComponent(city)}&${params.toString()}`
-    : `/getCinemas?${params.toString()}`;
+  // Loc theo thanh pho la query cua cung tai nguyen /cinemas.
+  const url = movieUrl(API_BASE_URL, MOVIE_API_PATHS.cinemas, { page, size, city });
 
-  const res = await fetch(`${API_BASE_URL}${path}`, { cache: 'no-store' });
+  const res = await fetch(url, { cache: 'no-store' });
   const payload = await handleResponse(res);
   return mapPage(payload, mapCinema);
 }
