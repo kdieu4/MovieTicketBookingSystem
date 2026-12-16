@@ -18,7 +18,7 @@
 #
 # Hai container ha tang van publish cong ra host de service chay ngoai Docker
 # (localhost:6379, localhost:5672, RabbitMQ UI o localhost:15672) dung duoc.
-name: ptpmhdv-nhom8-movie_system
+name: ptpmhdv-nhom7-movie_system
 
 x-app-env: &app-env
   EUREKA_URL: http://eureka-server:8761/eureka/
