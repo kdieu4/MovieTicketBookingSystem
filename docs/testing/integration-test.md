@@ -93,3 +93,17 @@ docker compose start movie-service movie-service-2
   RabbitMQ `booking.paid`. Endpoint nội bộ `POST /api/internal/showtimes/{id}/seat-confirmations`
   đã có nhưng hiện chưa được gọi trong luồng nào.
 - Hạn chế: chưa kiểm thử timeout bằng một endpoint cố tình chậm; timeout được cấu hình 2 giây kết nối và 3 giây đọc, còn trường hợp không kết nối được đã được chứng minh bằng E-03.
+
+## 5. Ghi chú chọn smoke test lặp lại (cập nhật 2026-12-16)
+
+- **Không dùng `MTBS - TH6 Tich hop dich vu` folder `01 - Provider API movie-service` làm smoke
+  test lặp lại trên DB thật**: request `P-09c`
+  (`POST /api/internal/showtimes/{id}/seat-confirmations`) chốt ghế `HOLDING → BOOKED`
+  **vĩnh viễn** (không có job nào nhả ghế `BOOKED`), và `SETUP-FIX-01`/`P-02` có thể sinh thêm
+  40 dòng `showtime_seats` cho một suất chiếu chưa có ghế. Đã gặp: lần chạy 2026-12-16 chốt ghế
+  suất 55801 (`showtime_seat_id=8252`, đã trả lại AVAILABLE) và lần sau chốt ghế suất 55802
+  (`showtime_seat_id=8412`, hiện vẫn `BOOKED`).
+- **Smoke test nên dùng `MTBS - Kiem tra 2.2 Tich hop va tieu thu dich vu` folder
+  `01 - Provider API movie-service`**: chỉ đọc (`GET /api/showtimes`, `GET /api/showtimes/{id}/seats`,
+  `GET /api/showtimes/99999999` → 404, và 1 request internal thiếu key → 401); không tạo/sửa dữ liệu
+  (4 request / 11 assertion).
