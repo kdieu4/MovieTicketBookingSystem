@@ -1,5 +1,6 @@
 package com.mtbs.booking_service.client;
 
+import com.mtbs.booking_service.domain.dto.response.MovieResponse;
 import com.mtbs.booking_service.domain.dto.response.SeatResponse;
 import com.mtbs.booking_service.domain.dto.response.ShowtimeResponse;
 import com.mtbs.booking_service.exception.InvalidSeatException;
@@ -49,6 +50,27 @@ public class MovieServiceClient {
         } catch (HttpClientErrorException.NotFound ex) {
             throw new ShowtimeNotFoundException(
                     "Không tìm thấy Showtime với ID: " + showtimeId);
+
+        } catch (ResourceAccessException ex) {
+            throw new ServiceUnavailableException(
+                    "Movie Service không phản hồi hoặc timeout");
+
+        } catch (RestClientException | IllegalStateException ex) {
+            throw new ServiceUnavailableException(
+                    "Không thể kết nối đến Movie Service: " + ex.getMessage());
+        }
+    }
+
+    // Lấy thông tin phim (tên phim cho email xác nhận)
+    public MovieResponse getMovieById(Long movieId) {
+        try {
+            return restClient.get()
+                    .uri("/api/movies/{id}", movieId)
+                    .retrieve()
+                    .body(MovieResponse.class);
+
+        } catch (HttpClientErrorException.NotFound ex) {
+            return null;
 
         } catch (ResourceAccessException ex) {
             throw new ServiceUnavailableException(

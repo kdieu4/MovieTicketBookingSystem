@@ -67,6 +67,12 @@ class MovieServiceClientTest {
                     status = 404;
                     body = "{}";
                 }
+                case "/api/movies/1" -> {
+                    status = 200;
+                    body = """
+                            {"movieId":1,"title":"Inception","durationMinutes":148}
+                            """;
+                }
                 default -> {
                     status = 500;
                     body = "{}";
@@ -113,6 +119,16 @@ class MovieServiceClientTest {
         assertThat(seats).hasSize(2);
         assertThat(seats.get(0).getId()).isEqualTo(1L);
         assertThat(seats.get(1).getSeatType()).isEqualTo("VIP");
+    }
+
+    @Test
+    void getMovieByIdCallsRestfulMovieUrl() {
+        var movie = client.getMovieById(1L);
+
+        assertThat(lastMethod.get()).isEqualTo("GET");
+        assertThat(lastPath.get()).isEqualTo("/api/movies/1");
+        assertThat(movie).isNotNull();
+        assertThat(movie.getTitle()).isEqualTo("Inception");
     }
 
     @Test

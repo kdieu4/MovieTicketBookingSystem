@@ -127,6 +127,17 @@ public class UserController {
                 return ResponseEntity.ok(response);
         }
 
+        /** Hồ sơ theo id hồ sơ, dùng nội bộ (booking-service gửi mail xác nhận). */
+        @GetMapping("/internal/profiles/{id}")
+        public ResponseEntity<UserResponse> getInternalUserProfile(
+                        @RequestHeader(value = "X-Internal-Api-Key", required = false) String providedKey,
+                        @PathVariable Long id) {
+
+                validateInternalApiKey(providedKey);
+
+                return ResponseEntity.ok(userService.getUserById(id));
+        }
+
         /**
          * ADMIN xem/sua duoc moi ho so; nguoi dung thuong chi thao tac tren ho so
          * gan voi authUserId trong access token cua chinh ho.

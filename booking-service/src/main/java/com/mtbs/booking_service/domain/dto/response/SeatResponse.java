@@ -6,6 +6,9 @@ public class SeatResponse {
     private String seatRow;
     private Short seatNumber;
     private String seatType;
+    // movie-service tra ten truong la row/number
+    private String row;
+    private Short number;
 
     public SeatResponse() {
     }
@@ -40,5 +43,21 @@ public class SeatResponse {
 
     public void setSeatType(String seatType) {
         this.seatType = seatType;
+    }
+
+    public String getRow() {
+        return row;
+    }
+
+    public void setRow(String row) {
+        this.row = row;
+    }
+
+    public Short getNumber() {
+        return number;
+    }
+
+    public void setNumber(Short number) {
+        this.number = number;
     }
 }

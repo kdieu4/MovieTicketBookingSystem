@@ -169,6 +169,9 @@ services:
       <<: *app-env
       SPRING_JPA_SHOW_SQL: "false"
       RABBITMQ_HOST: rabbitmq
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
     depends_on:
       <<: *app-depends
       rabbitmq:

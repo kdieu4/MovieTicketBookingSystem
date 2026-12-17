@@ -62,6 +62,33 @@ public class UserServiceClient {
         }
     }
 
+    public UserResponse getUserProfileById(Long userId) {
+
+        try {
+            return restClient.get()
+                    .uri("/api/users/internal/profiles/{userId}", userId)
+                    .header("X-Internal-Api-Key", internalApiKey)
+                    .retrieve()
+                    .body(UserResponse.class);
+
+        } catch (HttpClientErrorException.NotFound ex) {
+            return null;
+
+        } catch (HttpClientErrorException.Unauthorized
+                | HttpClientErrorException.Forbidden ex) {
+            throw new ServiceUnavailableException(
+                    "Booking Service không được phép truy cập User Service");
+
+        } catch (ResourceAccessException ex) {
+            throw new ServiceUnavailableException(
+                    "User Service không phản hồi hoặc timeout");
+
+        } catch (RestClientException | IllegalStateException ex) {
+            throw new ServiceUnavailableException(
+                    "Không thể truy xuất hồ sơ từ User Service");
+        }
+    }
+
     public UserResponse getUserByAuthUserId(Long authUserId) {
 
         try {

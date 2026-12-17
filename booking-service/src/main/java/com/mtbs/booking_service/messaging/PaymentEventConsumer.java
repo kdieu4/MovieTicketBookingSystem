@@ -5,6 +5,7 @@ import com.mtbs.booking_service.client.MovieSeatClaimClient;
 import com.mtbs.booking_service.domain.entity.Booking;
 import com.mtbs.booking_service.domain.entity.BookingSeat;
 import com.mtbs.booking_service.domain.entity.BookingStatus;
+import com.mtbs.booking_service.mail.BookingConfirmationMailer;
 import com.mtbs.booking_service.repository.BookingRepository;
 import com.mtbs.booking_service.repository.BookingSeatRepository;
 
@@ -21,17 +22,20 @@ public class PaymentEventConsumer {
     private final BookingSeatRepository bookingSeatRepository;
     private final BookingEventProducer bookingEventProducer;
     private final MovieSeatClaimClient movieSeatClaimClient;
+    private final BookingConfirmationMailer bookingConfirmationMailer;
 
     public PaymentEventConsumer(
             BookingRepository bookingRepository,
             BookingSeatRepository bookingSeatRepository,
             BookingEventProducer bookingEventProducer,
-            MovieSeatClaimClient movieSeatClaimClient) {
+            MovieSeatClaimClient movieSeatClaimClient,
+            BookingConfirmationMailer bookingConfirmationMailer) {
 
         this.bookingRepository = bookingRepository;
         this.bookingSeatRepository = bookingSeatRepository;
         this.bookingEventProducer = bookingEventProducer;
         this.movieSeatClaimClient = movieSeatClaimClient;
+        this.bookingConfirmationMailer = bookingConfirmationMailer;
     }
 
     @RabbitListener(queues = RabbitMQConfig.PAYMENT_COMPLETED_QUEUE)
@@ -69,7 +73,10 @@ public class PaymentEventConsumer {
         booking.setStatus(BookingStatus.PAID);
         bookingRepository.save(booking);
 
-        publishPaidEvent(booking);
+        List<Long> seatIds = publishPaidEvent(booking);
+
+        // Chỉ gửi mail ở lần chuyển sang PAID đầu tiên; event lặp lại đã thoát ở trên.
+        bookingConfirmationMailer.sendBookingConfirmation(booking, seatIds);
 
         System.out.println(
                 "Booking " + booking.getBookingId()
@@ -134,7 +141,7 @@ public class PaymentEventConsumer {
         }
     }
 
-    private void publishPaidEvent(Booking booking) {
+    private List<Long> publishPaidEvent(Booking booking) {
 
         // Lấy danh sách ghế thuộc booking
         List<Long> seatIds = bookingSeatRepository
@@ -152,5 +159,7 @@ public class PaymentEventConsumer {
 
         // Gửi sự kiện sang Movie Service
         bookingEventProducer.publishBookingPaid(paidEvent);
+
+        return seatIds;
     }
 }
