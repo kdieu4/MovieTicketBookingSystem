@@ -30,6 +30,13 @@ export default function ProfilePage() {
   const [form, setForm] = useState({ fullName: '', phoneNumber: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [passwordError, setPasswordError] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -96,6 +103,67 @@ export default function ProfilePage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleChangePassword(event) {
+    event.preventDefault();
+    if (changingPassword) return;
+
+    setPasswordError('');
+    const { currentPassword, newPassword, confirmPassword } = passwordForm;
+
+    if (!currentPassword) {
+      setPasswordError('Vui lòng nhập mật khẩu hiện tại.');
+      return;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPassword)) {
+      setPasswordError(
+        'Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.',
+      );
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setPasswordError('Mật khẩu mới không được trùng mật khẩu hiện tại.');
+      return;
+    }
+
+    setChangingPassword(true);
+
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(passwordForm),
+      });
+
+      const body = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        throw new Error(body.message || 'Không đổi được mật khẩu.');
+      }
+
+      setPasswordForm({
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: '',
+      });
+      toast.success('Đã đổi mật khẩu', {
+        description: 'Mật khẩu mới đã được cập nhật.',
+      });
+    } catch (err) {
+      setPasswordError(err.message || 'Không đổi được mật khẩu.');
+    } finally {
+      setChangingPassword(false);
+    }
+  }
+
+  function updatePasswordField(name, value) {
+    setPasswordForm((prev) => ({ ...prev, [name]: value }));
+    if (passwordError) setPasswordError('');
   }
 
   return (
@@ -211,6 +279,100 @@ export default function ProfilePage() {
                   >
                     {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
                   </BrandGlassButton>
+                </div>
+              </form>
+            </div>
+
+            <div className="mt-6 rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] p-6 shadow-[var(--shadow-low)]">
+              <h2 className="text-base font-semibold">Đổi mật khẩu</h2>
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                Mật khẩu mới cần ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.
+              </p>
+
+              <form
+                onSubmit={handleChangePassword}
+                className="mt-6 grid gap-4 sm:grid-cols-3"
+              >
+                <div>
+                  <label
+                    htmlFor="profile-current-password"
+                    className="block text-xs font-semibold text-[var(--color-text-secondary)]"
+                  >
+                    Mật khẩu hiện tại
+                  </label>
+                  <input
+                    id="profile-current-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={passwordForm.currentPassword}
+                    onChange={(e) =>
+                      updatePasswordField('currentPassword', e.target.value)
+                    }
+                    disabled={changingPassword}
+                    className={INPUT_OK}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-new-password"
+                    className="block text-xs font-semibold text-[var(--color-text-secondary)]"
+                  >
+                    Mật khẩu mới
+                  </label>
+                  <input
+                    id="profile-new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={passwordForm.newPassword}
+                    onChange={(e) =>
+                      updatePasswordField('newPassword', e.target.value)
+                    }
+                    disabled={changingPassword}
+                    className={INPUT_OK}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-confirm-password"
+                    className="block text-xs font-semibold text-[var(--color-text-secondary)]"
+                  >
+                    Xác nhận mật khẩu mới
+                  </label>
+                  <input
+                    id="profile-confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) =>
+                      updatePasswordField('confirmPassword', e.target.value)
+                    }
+                    disabled={changingPassword}
+                    className={INPUT_OK}
+                  />
+                </div>
+
+                <div className="sm:col-span-3">
+                  {passwordError && (
+                    <p
+                      role="alert"
+                      className="text-xs text-[var(--color-system-error)]"
+                    >
+                      {passwordError}
+                    </p>
+                  )}
+                  <div className="mt-2 flex items-center justify-end">
+                    <BrandGlassButton
+                      type="submit"
+                      size="md"
+                      disabled={changingPassword}
+                      style={{ fontSize: 12 }}
+                      className="bg-[var(--color-brand-fill)] text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-fill-hover)]"
+                    >
+                      {changingPassword ? 'Đang đổi...' : 'Đổi mật khẩu'}
+                    </BrandGlassButton>
+                  </div>
                 </div>
               </form>
             </div>

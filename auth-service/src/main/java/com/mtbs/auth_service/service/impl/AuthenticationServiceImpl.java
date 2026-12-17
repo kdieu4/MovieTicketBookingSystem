@@ -3,6 +3,7 @@ package com.mtbs.auth_service.service.impl;
 import com.mtbs.auth_service.domain.dto.request.ChangePasswordRequest;
 import com.mtbs.auth_service.domain.dto.request.LoginRequest;
 import com.mtbs.auth_service.domain.dto.request.RegisterRequest;
+import com.mtbs.auth_service.domain.dto.request.UpdatePasswordRequest;
 import com.mtbs.auth_service.domain.dto.response.TokenResponse;
 import com.mtbs.auth_service.domain.entity.RedisToken;
 import com.mtbs.auth_service.domain.entity.User;
@@ -195,6 +196,25 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             throw new InvalidDataException("Password not match");
         }
         user.setPassword(passwordEncoder.encode(request.password()));
+        userService.saveUser(user);
+        return "Changed";
+    }
+
+    @Override
+    public String changeCurrentPassword(String email, UpdatePasswordRequest request) {
+        User user = userService.getByEmail(email);
+
+        if (!request.newPassword().equals(request.confirmPassword())) {
+            throw new InvalidDataException("Mật khẩu xác nhận không khớp.");
+        }
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new InvalidDataException("Mật khẩu hiện tại không đúng.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new InvalidDataException("Mật khẩu mới không được trùng mật khẩu hiện tại.");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
         userService.saveUser(user);
         return "Changed";
     }

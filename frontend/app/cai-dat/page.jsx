@@ -49,7 +49,7 @@ export default function SettingsPage() {
                   <span>
                     Thông tin cá nhân
                     <span className="mt-0.5 block text-xs font-normal text-[var(--color-text-secondary)]">
-                      Họ tên, số điện thoại, email
+                      Họ tên, số điện thoại, email, mật khẩu
                     </span>
                   </span>
                   <span aria-hidden="true" className="text-[var(--color-text-tertiary)]">→</span>
