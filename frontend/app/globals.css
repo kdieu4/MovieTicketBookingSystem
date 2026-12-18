@@ -695,6 +695,51 @@
   }
 }
 
+/* Hộp thoại Fabric Kit định vị theo khối cha gần nhất: neo vào nút Huỷ vé để
+   hộp thoại xác nhận mở ngay phía trên nút, không phủ tối cả trang. */
+.ticket-cancel-anchor {
+  position: relative;
+}
+
+.ticket-cancel-anchor .dlg-backdrop {
+  background: transparent;
+}
+
+/* Khi hộp thoại đang mở, nâng thẻ vé lên trên các thẻ khác và header dính. */
+.ticket-item:has(.dlg[data-open]) {
+  position: relative;
+  z-index: 50;
+}
+
+.ticket-cancel-anchor .dlg {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: calc(100% + 8px);
+  width: min(340px, calc(100vw - 32px));
+  margin-left: 0;
+  /* Engine đặt marginTop inline để căn giữa màn hình, cần ép về 0 để neo theo nút. */
+  margin-top: 0 !important;
+}
+
+/* Thiếu chỗ phía trên thì mở xuống dưới nút. */
+.ticket-cancel-anchor[data-placement='bottom'] .dlg {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+/* Nút xác nhận huỷ: nền đỏ đặc, chữ tương phản cao thay cho kiểu danger nhạt. */
+.ticket-cancel-anchor .ticket-cancel-confirm {
+  background: var(--fabric-danger);
+  color: var(--fabric-on-danger);
+  font-weight: 600;
+}
+
+.ticket-cancel-anchor .ticket-cancel-confirm:hover {
+  background: var(--fabric-danger);
+  filter: brightness(0.92);
+}
+
 .seenema-payment-dialog[open] {
   animation: payment-dialog-in var(--motion-base) var(--ease-out) both;
 }

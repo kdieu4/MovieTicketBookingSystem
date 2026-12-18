@@ -8,7 +8,10 @@ import ShowMoreButton from '@/components/common/ShowMoreButton';
 import Poster from '@/components/common/Poster';
 import Skeleton from '@/components/common/Skeleton';
 import PaymentQrModal from '@/components/booking/PaymentQrModal';
+import { Button } from '@/components/fabricui/button';
+import { Dialog } from '@/components/fabricui/dialog';
 import { toast } from '@/components/liquid-glass/glass-toast';
+import { cancelBooking } from '@/services/bookingApi';
 import { usePagedGrid } from '@/utils/usePagedGrid';
 
 const TIME_ZONE = 'Asia/Ho_Chi_Minh';
@@ -226,6 +229,35 @@ export default function MyTicketsPage() {
     createPayment(ticket).catch(() => {});
   }
 
+  async function handleCancel(ticket) {
+    if (!ticket) return;
+    try {
+      await cancelBooking(ticket.bookingId);
+      toast.success('Đã huỷ vé', {
+        description: `Vé #${ticket.bookingId} đã được huỷ và ghế đã được nhả.`,
+      });
+      reloadTickets();
+    } catch (err) {
+      toast.error(err.message || 'Không thể huỷ vé.');
+    }
+  }
+
+  // Chọn mở hộp thoại xác nhận phía trên hay dưới nút tuỳ khoảng trống còn lại.
+  function positionCancelDialog(event) {
+    const button = event.currentTarget;
+    const anchor = button.closest('.ticket-cancel-anchor');
+    if (!anchor) return;
+    const rect = button.getBoundingClientRect();
+    const panel = anchor.querySelector('.dlg__body');
+    const height = panel ? panel.offsetHeight : 140;
+    const header = document.querySelector('header');
+    const headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    const spaceAbove = rect.top - headerBottom - 8;
+    const spaceBelow = window.innerHeight - rect.bottom - 8;
+    anchor.dataset.placement =
+      spaceBelow >= height || spaceBelow > spaceAbove ? 'bottom' : 'top';
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] transition-colors duration-200">
       <Header />
@@ -308,7 +340,7 @@ export default function MyTicketsPage() {
                   className="ticket-item"
                   style={{ '--i': index }}
                 >
-                  <div className="ticket-card overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] shadow-[var(--shadow-low)]">
+                  <div className="ticket-card rounded-[var(--radius-lg)] border border-[var(--color-border-separator)] bg-[var(--color-bg-tertiary)] shadow-[var(--shadow-low)]">
                     <div className="flex flex-col gap-4 p-5 sm:flex-row">
                     <Poster
                       src={ticket.posterUrl}
@@ -388,6 +420,37 @@ export default function MyTicketsPage() {
                           <p className="text-lg font-semibold text-[var(--color-brand-primary)]">
                             {formatVND(ticket.amount)}
                           </p>
+
+                          {ticket.status === 'PENDING' && ticket.paymentStatus !== 'SUCCESS' && (
+                            <div className="ticket-cancel-anchor">
+                              <Dialog
+                                trigger={
+                                  <Button variant="danger" size="sm" onClick={positionCancelDialog}>
+                                    Huỷ vé
+                                  </Button>
+                                }
+                                title="Huỷ đặt vé?"
+                                description={
+                                  <>
+                                    Vé <b>#{ticket.bookingId}</b>{' '}
+                                    ({ticket.movieTitle || 'suất chiếu đã chọn'}) sẽ bị huỷ.
+                                  </>
+                                }
+                                onClose={(reason) => {
+                                  if (reason === 'confirm') handleCancel(ticket);
+                                }}
+                              >
+                                <Button variant="ghost" data-close="cancel">Giữ vé</Button>
+                                <Button
+                                  variant="danger"
+                                  className="ticket-cancel-confirm"
+                                  data-close="confirm"
+                                >
+                                  Xác nhận
+                                </Button>
+                              </Dialog>
+                            </div>
+                          )}
 
                           {canPay(ticket, now) &&
                             (remaining === null || remaining > 0) && (
