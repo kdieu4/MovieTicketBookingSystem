@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.Map;
 
 @RequiredArgsConstructor
@@ -39,7 +41,16 @@ public class VNPayController {
             @RequestBody VNPayRequest request,
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
 
-        bookingOwnershipClient.assertOwned(request.bookingId(), authorization);
+        var booking = bookingOwnershipClient.assertOwned(request.bookingId(), authorization);
+        if (booking.status() != null && !"PENDING".equals(booking.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Vé này không còn ở trạng thái chờ thanh toán.");
+        }
+        if (booking.holdUntil() != null && !booking.holdUntil().isAfter(OffsetDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Đã hết thời gian giữ chỗ. Vui lòng đặt lại vé để giữ ghế mới.");
+        }
+
         String payUrl = vnPayService.createPaymentUrl(request.bookingId());
         return ResponseEntity.ok(Map.of("payUrl", payUrl));
     }

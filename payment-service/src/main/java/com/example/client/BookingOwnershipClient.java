@@ -10,6 +10,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -39,14 +40,22 @@ public class BookingOwnershipClient {
                 .build();
     }
 
-    public void assertOwned(Long bookingId, String authorization) {
+    public BookingInfo assertOwned(Long bookingId, String authorization) {
 
         try {
-            restClient.get()
+            BookingInfo booking = restClient.get()
                     .uri("/api/bookings/{id}", bookingId)
                     .header(HttpHeaders.AUTHORIZATION, authorization)
                     .retrieve()
-                    .toBodilessEntity();
+                    .body(BookingInfo.class);
+
+            if (booking == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "Khong doc duoc thong tin booking");
+            }
+
+            return booking;
 
         } catch (HttpClientErrorException.Unauthorized
                 | HttpClientErrorException.Forbidden ex) {
@@ -64,5 +73,9 @@ public class BookingOwnershipClient {
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Khong kiem tra duoc quyen so huu booking");
         }
+    }
+
+    /** Phần booking-service trả về mà payment-service cần để kiểm tra trước khi ký URL. */
+    public record BookingInfo(String status, OffsetDateTime holdUntil) {
     }
 }
