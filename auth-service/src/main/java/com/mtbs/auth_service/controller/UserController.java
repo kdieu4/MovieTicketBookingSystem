@@ -32,7 +32,6 @@ public class UserController {
         return new ResponseData<>(HttpStatus.OK.value(), "Get user by id successfully", response);
     }
 
-    /** Người dùng đang đăng nhập tự đổi mật khẩu của mình. */
     @PostMapping("/me/change-password")
     public ResponseData<String> changePassword(
             Authentication authentication,
