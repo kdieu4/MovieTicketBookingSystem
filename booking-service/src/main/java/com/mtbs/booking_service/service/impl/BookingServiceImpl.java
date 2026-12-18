@@ -363,6 +363,16 @@ public class BookingServiceImpl implements BookingService {
                 // Xóa các ghế thuộc booking trước
                 List<BookingSeat> bookingSeats = getBookingSeats(id);
 
+                // Nhả ghế đang giữ bên Movie Service để người dùng chọn lại ngay
+                if (!bookingSeats.isEmpty()) {
+                        seatClaimClient.releaseClaim(
+                                        booking.getShowtimeId(),
+                                        booking.getBookingId(),
+                                        bookingSeats.stream()
+                                                        .map(BookingSeat::getShowtimeSeatId)
+                                                        .toList());
+                }
+
                 bookingSeatRepository.deleteAll(bookingSeats);
 
                 // Sau đó xóa booking

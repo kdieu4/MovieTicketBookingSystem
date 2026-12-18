@@ -59,3 +59,22 @@ export async function createBooking(bookingData) {
   }
   return data;
 }
+
+export async function cancelBooking(bookingId) {
+  const response = await fetch(`/api/bookings/${bookingId}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    const error = new Error(
+      data?.message || `Không thể hủy giao dịch (HTTP ${response.status})`,
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return null;
+}

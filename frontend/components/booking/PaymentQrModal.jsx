@@ -445,7 +445,7 @@ export default function PaymentQrModal({
           </div>
 
           {/* TẠO GIAO DỊCH */}
-          {!hasPayment && !expired && (
+          {!hasPayment && !expired && !loading && (
             // Thao tác async: droplet gộp vào thân khi bấm và tách ra nếu tạo giao dịch lỗi.
             <BrandGlassActionButton
               size="md"

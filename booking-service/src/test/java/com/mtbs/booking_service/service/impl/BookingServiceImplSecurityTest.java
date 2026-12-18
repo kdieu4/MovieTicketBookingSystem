@@ -6,6 +6,7 @@ import com.mtbs.booking_service.client.UserServiceClient;
 import com.mtbs.booking_service.domain.dto.response.BookingResponse;
 import com.mtbs.booking_service.domain.dto.response.UserResponse;
 import com.mtbs.booking_service.domain.entity.Booking;
+import com.mtbs.booking_service.domain.entity.BookingSeat;
 import com.mtbs.booking_service.domain.entity.BookingStatus;
 import com.mtbs.booking_service.exception.UserNotFoundException;
 import com.mtbs.booking_service.messaging.BookingEventProducer;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -42,6 +44,7 @@ class BookingServiceImplSecurityTest {
     private MovieServiceClient movieServiceClient;
     private BookingRepository bookingRepository;
     private BookingSeatRepository bookingSeatRepository;
+    private MovieSeatClaimClient seatClaimClient;
     private BookingServiceImpl service;
 
     @BeforeEach
@@ -50,6 +53,7 @@ class BookingServiceImplSecurityTest {
         movieServiceClient = mock(MovieServiceClient.class);
         bookingRepository = mock(BookingRepository.class);
         bookingSeatRepository = mock(BookingSeatRepository.class);
+        seatClaimClient = mock(MovieSeatClaimClient.class);
 
         service = new BookingServiceImpl(
                 userServiceClient,
@@ -57,7 +61,7 @@ class BookingServiceImplSecurityTest {
                 bookingRepository,
                 bookingSeatRepository,
                 mock(BookingEventProducer.class),
-                mock(MovieSeatClaimClient.class));
+                seatClaimClient);
 
         UserResponse profile = new UserResponse();
         profile.setId(PROFILE_ID);
@@ -157,6 +161,23 @@ class BookingServiceImplSecurityTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .extracting(error -> ((ResponseStatusException) error).getStatusCode())
                 .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    @DisplayName("Huy booking dang cho thanh toan thi nha ghe ben Movie Service")
+    void deleteBooking_choThanhToan_nhaGhe() {
+        Booking pending = booking(12L, PROFILE_ID, BookingStatus.PENDING);
+        pending.setShowtimeId(77L);
+        BookingSeat seat = new BookingSeat();
+        seat.setShowtimeSeatId(901L);
+        when(bookingRepository.findById(12L)).thenReturn(Optional.of(pending));
+        when(bookingSeatRepository.findByBooking_BookingId(12L)).thenReturn(List.of(seat));
+
+        service.deleteBooking(12L, AUTH_USER_ID, false);
+
+        verify(seatClaimClient).releaseClaim(77L, 12L, List.of(901L));
+        verify(bookingSeatRepository).deleteAll(List.of(seat));
+        verify(bookingRepository).delete(pending);
     }
 
     @Test
